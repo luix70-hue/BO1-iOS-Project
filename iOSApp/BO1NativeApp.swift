@@ -5,13 +5,13 @@ import MetalKit
 struct BO1NativeApp: App {
     var body: some Scene {
         WindowGroup {
-            MetalSmokeTestView()
+            MetalMeshTestView()
                 .ignoresSafeArea()
         }
     }
 }
 
-struct MetalSmokeTestView: UIViewRepresentable {
+struct MetalMeshTestView: UIViewRepresentable {
     func makeCoordinator() -> Coordinator {
         Coordinator()
     }
@@ -25,11 +25,11 @@ struct MetalSmokeTestView: UIViewRepresentable {
         view.isPaused = false
         view.enableSetNeedsDisplay = false
 
-        if let renderer = MetalSmokeRenderer(view: view) {
+        if let renderer = MetalMeshRenderer(view: view) {
             context.coordinator.renderer = renderer
             view.delegate = renderer
         } else {
-            print("Metal is unavailable or the smoke-test pipeline could not be created.")
+            print("Metal is unavailable or the 3D mesh pipeline could not be created.")
         }
 
         return view
@@ -39,6 +39,6 @@ struct MetalSmokeTestView: UIViewRepresentable {
 
     final class Coordinator {
         // Keep the renderer alive for as long as the MTKView uses it.
-        var renderer: MetalSmokeRenderer?
+        var renderer: MetalMeshRenderer?
     }
 }
