@@ -126,6 +126,10 @@ enum LowPolyMapScene {
             addBox(root, "centralRuins", SCNVector3(0, 2, -13), SCNVector3(11, 4, 4), theme.accent)
         }
 
+        // ULTRA detail pass shared by every map: tiled floors, layered trim,
+        // architectural ribs, framed openings, props and map-specific dressing.
+        addUltraDetail(root, mapID: mapID, theme: theme)
+
         // Simple perimeter lights; no expensive dynamic shadows on this tier.
         for x: Float in [-13, -7, 7, 13] {
             let lamp = SCNNode(geometry: SCNSphere(radius: 0.25))
@@ -162,6 +166,147 @@ enum LowPolyMapScene {
         cameraNode.eulerAngles = SCNVector3(-0.16, 0, 0)
         root.addChildNode(cameraNode)
         return scene
+    }
+
+    private static func addUltraDetail(_ root: SCNNode, mapID: String, theme: Theme) {
+        let brass = UIColor(red: 0.66, green: 0.47, blue: 0.24, alpha: 1)
+        let dark = UIColor(red: 0.055, green: 0.06, blue: 0.065, alpha: 1)
+        let glow = UIColor(red: 1.0, green: 0.55, blue: 0.20, alpha: 1)
+
+        // Floor inlays and long seams give the arena scale and readable lanes.
+        for i in -4...4 {
+            let offset = Float(i) * 3.6
+            addBox(root, "floorInlayX_\(i)", SCNVector3(offset, 0.012, 0),
+                   SCNVector3(0.055, 0.025, 35), dark)
+            addBox(root, "floorInlayZ_\(i)", SCNVector3(0, 0.014, offset),
+                   SCNVector3(33, 0.028, 0.055), brass)
+        }
+
+        // Wall pilasters, upper cornice and reinforced corner structure.
+        for side: Float in [-1, 1] {
+            for index in 0..<5 {
+                let z = Float(index) * -7.0 - 2.0
+                addBox(root, "pilaster_\(side)_\(index)",
+                       SCNVector3(side * 16.35, 3.5, z),
+                       SCNVector3(0.42, 7.0, 0.72), brass)
+                addBox(root, "pilasterCap_\(side)_\(index)",
+                       SCNVector3(side * 16.1, 6.95, z),
+                       SCNVector3(0.9, 0.22, 1.05), theme.accent)
+            }
+            addBox(root, "upperWallTrim_\(side)", SCNVector3(side * 16.45, 6.7, 0),
+                   SCNVector3(0.22, 0.18, 35), brass)
+        }
+
+        // Recessed industrial ceiling ribs and warm practical fixtures.
+        for index in 0..<7 {
+            let z = Float(index) * -5.2 - 1.0
+            addBox(root, "ceilingBeam_\(index)", SCNVector3(0, 6.85, z),
+                   SCNVector3(33, 0.28, 0.38), dark)
+            let fixture = SCNNode(geometry: SCNBox(width: 2.0, height: 0.12, length: 0.48, chamferRadius: 0.08))
+            fixture.name = "ceilingFixture_\(index)"
+            fixture.position = SCNVector3(0, 6.62, z)
+            fixture.geometry?.firstMaterial = material(glow, emissive: true)
+            root.addChildNode(fixture)
+        }
+
+        // Detailed cover props: bevel-like caps, metal bands and corner braces.
+        for index in 0..<6 {
+            let x = Float(index % 3 - 1) * 9
+            let z = Float(index / 3) * -8 - 1
+            addBox(root, "coverMetalBand_\(index)", SCNVector3(x, 1.45, z + 1.62),
+                   SCNVector3(4.0, 0.16, 0.12), brass)
+            for side: Float in [-1, 1] {
+                addBox(root, "coverBrace_\(index)_\(side)",
+                       SCNVector3(x + side * 1.85, 1.25, z - 1.62),
+                       SCNVector3(0.16, 1.8, 0.12), dark)
+            }
+        }
+
+        // Each location gets its own signature dressing and silhouette language.
+        switch mapID {
+        case "moon":
+            for i in 0..<5 {
+                let x = Float(i - 2) * 5.5
+                addCylinder(root, "moonAirPipe_\(i)", SCNVector3(x, 0.45, -5), 0.16, 10, brass)
+                addSphere(root, "moonWarningLight_\(i)", SCNVector3(x, 5.8, -5), 0.22, glow)
+            }
+            addBox(root, "moonObservationWindow", SCNVector3(0, 3.6, -17.45), SCNVector3(13, 3.1, 0.16), dark)
+        case "ascension":
+            for i in 0..<8 {
+                let x = Float(i - 4) * 2.0
+                addCylinder(root, "launchFuelLine_\(i)", SCNVector3(x, 1.5, -8), 0.09, 5.0, brass)
+            }
+            addBox(root, "launchControlPanel", SCNVector3(-7.8, 2.2, -5), SCNVector3(2.0, 2.8, 0.45), dark)
+        case "five":
+            for level in 0..<3 {
+                let y = Float(level) * 1.25 + 1.0
+                addBox(root, "pentagonGlassBand_\(level)", SCNVector3(0, y, -11.35), SCNVector3(10.5, 0.12, 0.12), brass)
+            }
+            for x: Float in [-5.5, 5.5] {
+                addBox(root, "pentagonDoorFrame_\(x)", SCNVector3(x, 2.0, -9), SCNVector3(0.22, 4.0, 2.4), brass)
+            }
+        case "call-of-the-dead":
+            for i in 0..<6 {
+                let x = Float(i - 3) * 2.4
+                addBox(root, "shipDeckRib_\(i)", SCNVector3(x, 0.2, -9), SCNVector3(0.12, 0.18, 12), brass)
+            }
+            for x: Float in [-6, 6] {
+                addCylinder(root, "shipWinch_\(x)", SCNVector3(x, 1.0, -5), 0.8, 1.4, dark)
+            }
+        case "shangri-la":
+            for side: Float in [-1, 1] {
+                for level in 0..<4 {
+                    addBox(root, "templeStep_\(side)_\(level)",
+                           SCNVector3(side * (5.8 + Float(level) * 0.45), 0.22 + Float(level) * 0.28, -8.2),
+                           SCNVector3(1.2, 0.42, 3.4), brass)
+                }
+            }
+            for i in 0..<5 {
+                addSphere(root, "templeTorch_\(i)", SCNVector3(Float(i - 2) * 3.2, 3.2, -10), 0.18, glow)
+            }
+        case "shi-no-numa":
+            for i in 0..<9 {
+                let x = Float((i * 5) % 17 - 8)
+                let z = Float((i * 9) % 25 - 12)
+                addBox(root, "swampBoardwalk_\(i)", SCNVector3(x, 0.12, z), SCNVector3(2.8, 0.18, 0.42), brass)
+            }
+            for i in 0..<5 {
+                let x = Float(i - 2) * 5
+                addCylinder(root, "swampReed_\(i)", SCNVector3(x, 1.3, -4), 0.055, 2.6, theme.accent)
+            }
+        case "verruckt":
+            for side: Float in [-1, 1] {
+                for i in 0..<4 {
+                    let z = Float(i) * -4.0 - 3.0
+                    addBox(root, "asylumWindowFrame_\(side)_\(i)", SCNVector3(side * 15.8, 3.4, z),
+                           SCNVector3(0.24, 2.5, 1.6), brass)
+                    addBox(root, "asylumWindowCross_\(side)_\(i)", SCNVector3(side * 15.62, 3.4, z),
+                           SCNVector3(0.12, 0.12, 1.5), dark)
+                }
+            }
+        case "der-riese":
+            for i in 0..<7 {
+                let x = Float(i - 3) * 2.1
+                addCylinder(root, "factoryPipe_\(i)", SCNVector3(x, 2.0, -5), 0.14, 4.0, brass)
+                addBox(root, "factoryWarningStripe_\(i)", SCNVector3(x, 0.8, -3.2), SCNVector3(0.9, 0.12, 0.12), theme.accent)
+            }
+        default:
+            for i in 0..<5 {
+                let x = Float(i - 2) * 3.0
+                addBox(root, "bunkerReinforcement_\(i)", SCNVector3(x, 3.8, -15.8),
+                       SCNVector3(0.22, 7.0, 0.32), brass)
+            }
+        }
+
+        // PBR surface response across all maps: metallic trim and softened concrete.
+        for node in root.childNodes where node.geometry != nil {
+            guard let materials = node.geometry?.materials else { continue }
+            for surface in materials {
+                surface.lightingModel = .physicallyBased
+                surface.roughness.contents = 0.72
+                surface.metalness.contents = 0.12
+            }
+        }
     }
 
     private static func palette(_ id: String) -> Theme {
