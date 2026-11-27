@@ -158,7 +158,7 @@ enum LowPolyMapScene {
         let cameraNode = SCNNode()
         cameraNode.name = "mapCamera"
         cameraNode.camera = camera
-        cameraNode.position = SCNVector3(0, 5.5, 25)
+        cameraNode.position = SCNVector3(0, 2.4, 14)
         cameraNode.eulerAngles = SCNVector3(-0.16, 0, 0)
         root.addChildNode(cameraNode)
         return scene
