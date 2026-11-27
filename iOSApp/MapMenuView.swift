@@ -78,11 +78,7 @@ struct MapMenuView: View {
         }
         .preferredColorScheme(.dark)
         .fullScreenCover(item: $selectedMap) { map in
-            if map.id == "kino-der-toten" {
-                KinoRemastered3DView()
-            } else {
-                LowPolyMap3DView(map: map)
-            }
+            Playable3DMapView(map: map)
         }
     }
 
