@@ -21,6 +21,12 @@ An Xbox 360 ISO is not source code and cannot simply be converted into an iOS ap
 
 This repository will not include copyrighted game code, maps, textures, audio, executable files, or other proprietary assets. Development should use original test assets and legally usable documentation/data.
 
+## Native gameplay systems in progress
+
+- `ZombiesRoundDirector` manages round number, remaining targets, round completion, configurable progression, and a target-count cap.
+- Its rules are original prototype logic with unit tests; they are not claimed to match BO1's proprietary implementation.
+- This work does not use an ISO, disc reader, or Xbox 360 emulator.
+
 ## Current prototype
 
 The repository currently contains early engine foundations and a Metal rendering experiment:
