@@ -28,7 +28,7 @@ struct NachtPlayableMatchView: View {
 
                 TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: gameOver)) { timeline in
                     Canvas { context, size in
-                        drawArena(in: &context, size: size)
+                        drawArena(in: context, size: size)
                     }
                     .onChange(of: timeline.date) { newDate in
                         tick(at: newDate, size: geometry.size)
@@ -139,7 +139,7 @@ struct NachtPlayableMatchView: View {
         }
     }
 
-    private func drawArena(in context: inout GraphicsContext, size: CGSize) {
+    private func drawArena(in context: GraphicsContext, size: CGSize) {
         let arena = CGRect(x: size.width * 0.06, y: size.height * 0.15,
                            width: size.width * 0.88, height: size.height * 0.58)
         context.fill(Path(arena), with: .color(Color(red: 0.13, green: 0.14, blue: 0.14)))
@@ -182,8 +182,9 @@ struct NachtPlayableMatchView: View {
         guard delta > 0 else { return }
 
         let arena = CGRect(x: 0.08, y: 0.17, width: 0.84, height: 0.54)
-        player.x = min(max(player.x + moveInput.dx * delta * 0.42, arena.minX + 0.025), arena.maxX - 0.025)
-        player.y = min(max(player.y + moveInput.dy * delta * 0.42, arena.minY + 0.025), arena.maxY - 0.025)
+        let dt = CGFloat(delta)
+        player.x = min(max(player.x + moveInput.dx * dt * 0.42, arena.minX + 0.025), arena.maxX - 0.025)
+        player.y = min(max(player.y + moveInput.dy * dt * 0.42, arena.minY + 0.025), arena.maxY - 0.025)
 
         spawnClock += delta
         if spawnClock >= max(0.8, 2.8 - Double(round) * 0.12), enemies.count < 12 {
@@ -203,8 +204,9 @@ struct NachtPlayableMatchView: View {
             let dx = player.x - enemies[index].x
             let dy = player.y - enemies[index].y
             let distance = max(0.001, sqrt(dx * dx + dy * dy))
-            enemies[index].x += dx / distance * delta * (0.075 + Double(round) * 0.003)
-            enemies[index].y += dy / distance * delta * (0.075 + Double(round) * 0.003)
+            let speed = CGFloat(0.075 + Double(round) * 0.003)
+            enemies[index].x += dx / distance * dt * speed
+            enemies[index].y += dy / distance * dt * speed
         }
 
         damageClock += delta
