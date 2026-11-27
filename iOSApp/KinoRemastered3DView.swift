@@ -182,8 +182,98 @@ enum KinoRemasteredScene {
             root.addChildNode(fixture)
         }
 
+        // Cinematic BO2-era presentation pass: layered balcony architecture,
+        // ornate rails, aisle markers, stage dressing and richer material response.
+        for side: Float in [-1, 1] {
+            // Multi-level balcony railings with repeated brass balusters.
+            for level in 0..<2 {
+                let y = Float(level) * 1.2 + 4.9
+                addBox(root, name: "upperBalconyRail_\(side)_\(level)",
+                       position: SCNVector3(side * 7.8, y, 0.2),
+                       size: SCNVector3(4.7, 0.16, 17.5),
+                       color: UIColor(red: 0.55, green: 0.34, blue: 0.16, alpha: 1))
+            }
+            for baluster in 0..<15 {
+                let z = Float(baluster) * 1.15 - 7.8
+                let post = SCNNode(geometry: SCNCylinder(radius: 0.055, height: 1.0))
+                post.name = "baluster_\(side)_\(baluster)"
+                post.position = SCNVector3(side * 7.8, 5.35, z)
+                post.geometry?.firstMaterial = material(UIColor(red: 0.66, green: 0.48, blue: 0.25, alpha: 1))
+                root.addChildNode(post)
+            }
+
+            // Decorative wall pilasters and recessed sconces.
+            for index in 0..<6 {
+                let z = Float(index) * 4.2 - 10.5
+                addBox(root, name: "ornatePilaster_\(side)_\(index)",
+                       position: SCNVector3(side * 10.35, 3.0, z),
+                       size: SCNVector3(0.22, 5.2, 0.38),
+                       color: UIColor(red: 0.48, green: 0.31, blue: 0.19, alpha: 1))
+                let sconce = SCNNode(geometry: SCNSphere(radius: 0.16))
+                sconce.position = SCNVector3(side * 10.05, 4.7, z)
+                sconce.geometry?.firstMaterial = material(UIColor(red: 1, green: 0.68, blue: 0.32, alpha: 1),
+                                                          emission: UIColor(red: 1, green: 0.34, blue: 0.08, alpha: 1))
+                root.addChildNode(sconce)
+            }
+        }
+
+        // Checker-like stone floor panels and brass aisle studs.
+        for row in 0..<9 {
+            for column in 0..<7 {
+                let x = Float(column - 3) * 2.8
+                let z = Float(row) * 2.65 - 4.0
+                let tile = SCNNode(geometry: SCNBox(width: 2.68, height: 0.035, length: 2.52, chamferRadius: 0.025))
+                tile.name = "marbleFloorTile_\(row)_\(column)"
+                tile.position = SCNVector3(x, 0.012, z)
+                tile.geometry?.firstMaterial = material(
+                    (row + column).isMultiple(of: 2)
+                    ? UIColor(red: 0.24, green: 0.19, blue: 0.16, alpha: 1)
+                    : UIColor(red: 0.16, green: 0.13, blue: 0.12, alpha: 1))
+                root.addChildNode(tile)
+            }
+        }
+        for index in 0..<12 {
+            let z = Float(index) * 1.05 - 0.3
+            let stud = SCNNode(geometry: SCNSphere(radius: 0.055))
+            stud.position = SCNVector3(0, 0.075, z)
+            stud.geometry?.firstMaterial = material(UIColor(red: 0.86, green: 0.62, blue: 0.28, alpha: 1),
+                                                     emission: UIColor(red: 0.16, green: 0.08, blue: 0.02, alpha: 1))
+            root.addChildNode(stud)
+        }
+
+        // Stage wings, side curtains and proscenium trim add depth to the theater.
+        for side: Float in [-1, 1] {
+            addBox(root, name: "stageWing_\(side)", position: SCNVector3(side * 6.25, 3.8, -11.6),
+                   size: SCNVector3(1.0, 7.2, 0.65),
+                   color: UIColor(red: 0.22, green: 0.012, blue: 0.025, alpha: 1))
+            addBox(root, name: "prosceniumInnerTrim_\(side)", position: SCNVector3(side * 6.55, 4.1, -11.25),
+                   size: SCNVector3(0.16, 7.0, 0.2),
+                   color: UIColor(red: 0.78, green: 0.57, blue: 0.29, alpha: 1))
+        }
+        for index in 0..<5 {
+            let x = Float(index - 2) * 2.0
+            let footlight = SCNNode(geometry: SCNSphere(radius: 0.12))
+            footlight.position = SCNVector3(x, 0.95, -8.0)
+            footlight.geometry?.firstMaterial = material(UIColor(red: 1, green: 0.60, blue: 0.27, alpha: 1),
+                                                          emission: UIColor(red: 1, green: 0.25, blue: 0.05, alpha: 1))
+            root.addChildNode(footlight)
+        }
+
+        // Subtle physically-based finish across the theater surfaces.
+        for node in root.childNodes where node.geometry != nil {
+            for surface in node.geometry?.materials ?? [] {
+                surface.lightingModel = .physicallyBased
+                surface.roughness.contents = 0.68
+                surface.metalness.contents = 0.10
+            }
+        }
+
         let camera = SCNCamera()
         camera.fieldOfView = 72
+        camera.wantsHDR = true
+        camera.bloomIntensity = 0.22
+        camera.bloomThreshold = 1.15
+        camera.vignettingIntensity = 0.28
         camera.zNear = 0.1
         camera.zFar = 80
         let cameraNode = SCNNode()
@@ -205,7 +295,10 @@ enum KinoRemasteredScene {
         let spot = SCNLight()
         spot.type = .spot
         spot.color = UIColor(red: 1, green: 0.58, blue: 0.32, alpha: 1)
-        spot.intensity = 900
+        spot.intensity = 1050
+        spot.castsShadow = true
+        spot.shadowRadius = 5
+        spot.shadowSampleCount = 8
         spot.spotInnerAngle = 25
         spot.spotOuterAngle = 65
         spot.attenuationEndDistance = 24
