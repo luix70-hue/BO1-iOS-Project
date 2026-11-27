@@ -1,0 +1,186 @@
+import SwiftUI
+import SceneKit
+
+/// Original 3D theater environment for the Kino-inspired remaster prototype.
+/// Uses procedural geometry; it does not contain extracted BO1 map assets.
+struct KinoRemastered3DView: View {
+    @Environment(\.dismiss) private var dismiss
+    private let scene = KinoRemasteredScene.make()
+
+    var body: some View {
+        ZStack(alignment: .top) {
+            SceneView(
+                scene: scene,
+                pointOfView: scene.rootNode.childNode(withName: "playerCamera", recursively: true),
+                options: [.allowsCameraControl, .autoenablesDefaultLighting]
+            )
+            .ignoresSafeArea()
+
+            VStack(spacing: 0) {
+                HStack {
+                    Button {
+                        dismiss()
+                    } label: {
+                        Label("MAPAS", systemImage: "chevron.left")
+                            .font(.system(size: 11, weight: .black, design: .monospaced))
+                            .foregroundStyle(.orange)
+                    }
+                    Spacer()
+                    VStack(alignment: .trailing, spacing: 3) {
+                        Text("KINO DER TOTEN")
+                            .font(.system(size: 13, weight: .black, design: .rounded))
+                            .tracking(1.2)
+                        Text("REMASTERED · PROTOTIPO 3D")
+                            .font(.system(size: 9, weight: .bold, design: .monospaced))
+                            .foregroundStyle(.orange)
+                    }
+                    .foregroundStyle(.white)
+                }
+                .padding(.horizontal, 18)
+                .padding(.top, 14)
+                .padding(.bottom, 12)
+                .background(.black.opacity(0.72))
+
+                Spacer()
+
+                HStack {
+                    Label("ESCENARIO 3D", systemImage: "cube.transparent")
+                    Spacer()
+                    Text("ARRASTRA PARA EXPLORAR")
+                }
+                .font(.system(size: 9, weight: .bold, design: .monospaced))
+                .foregroundStyle(.white.opacity(0.8))
+                .padding(12)
+                .background(.black.opacity(0.65))
+            }
+        }
+        .preferredColorScheme(.dark)
+    }
+}
+
+private enum KinoRemasteredScene {
+    static func make() -> SCNScene {
+        let scene = SCNScene()
+        scene.background.contents = UIColor(red: 0.018, green: 0.024, blue: 0.035, alpha: 1)
+        scene.fogColor = UIColor(red: 0.07, green: 0.055, blue: 0.05, alpha: 1)
+        scene.fogStartDistance = 16
+        scene.fogEndDistance = 38
+        scene.fogDensityExponent = 1.4
+
+        let root = scene.rootNode
+        addBox(root, name: "floor", position: SCNVector3(0, -0.18, 0),
+               size: SCNVector3(22, 0.35, 30),
+               color: UIColor(red: 0.20, green: 0.16, blue: 0.13, alpha: 1))
+        addBox(root, name: "backWall", position: SCNVector3(0, 5, -14.8),
+               size: SCNVector3(22, 10, 0.5), color: UIColor(red: 0.18, green: 0.12, blue: 0.11, alpha: 1))
+        addBox(root, name: "leftWall", position: SCNVector3(-10.8, 5, 0),
+               size: SCNVector3(0.5, 10, 30), color: UIColor(red: 0.20, green: 0.14, blue: 0.12, alpha: 1))
+        addBox(root, name: "rightWall", position: SCNVector3(10.8, 5, 0),
+               size: SCNVector3(0.5, 10, 30), color: UIColor(red: 0.20, green: 0.14, blue: 0.12, alpha: 1))
+        addBox(root, name: "ceiling", position: SCNVector3(0, 10, 0),
+               size: SCNVector3(22, 0.4, 30), color: UIColor(red: 0.09, green: 0.075, blue: 0.07, alpha: 1))
+
+        // Stage, proscenium and original red curtain.
+        addBox(root, name: "stage", position: SCNVector3(0, 0.45, -10.5),
+               size: SCNVector3(13, 0.9, 5), color: UIColor(red: 0.27, green: 0.18, blue: 0.13, alpha: 1))
+        addBox(root, name: "curtain", position: SCNVector3(0, 4.1, -12.7),
+               size: SCNVector3(12.5, 6.8, 0.35), color: UIColor(red: 0.34, green: 0.025, blue: 0.035, alpha: 1))
+        addBox(root, name: "archTop", position: SCNVector3(0, 8.1, -11.9),
+               size: SCNVector3(15, 0.55, 1), color: UIColor(red: 0.58, green: 0.36, blue: 0.16, alpha: 1))
+        addBox(root, name: "archLeft", position: SCNVector3(-7.25, 4.1, -11.9),
+               size: SCNVector3(0.55, 8, 1), color: UIColor(red: 0.58, green: 0.36, blue: 0.16, alpha: 1))
+        addBox(root, name: "archRight", position: SCNVector3(7.25, 4.1, -11.9),
+               size: SCNVector3(0.55, 8, 1), color: UIColor(red: 0.58, green: 0.36, blue: 0.16, alpha: 1))
+
+        // Repeating velvet seats, kept low-poly for mobile performance.
+        for row in 0..<5 {
+            for column in 0..<9 {
+                let x = Float(column - 4) * 1.85
+                let z = Float(row) * 2.15 + 1.0
+                let seat = SCNNode(geometry: SCNBox(width: 1.25, height: 0.65, length: 1.0, chamferRadius: 0.12))
+                seat.name = "velvetSeat_\(row)_\(column)"
+                seat.position = SCNVector3(x, 0.45, z)
+                seat.geometry?.firstMaterial = material(UIColor(red: 0.30, green: 0.025, blue: 0.035, alpha: 1))
+                root.addChildNode(seat)
+                let back = SCNNode(geometry: SCNBox(width: 1.25, height: 1.25, length: 0.28, chamferRadius: 0.12))
+                back.position = SCNVector3(x, 1.15, z + 0.42)
+                back.geometry?.firstMaterial = material(UIColor(red: 0.38, green: 0.035, blue: 0.045, alpha: 1))
+                root.addChildNode(back)
+            }
+        }
+
+        // Warm wall sconces and overhead practical lights.
+        for side: Float in [-1, 1] {
+            for z: Float in [-10, -4, 2, 8] {
+                let lamp = SCNNode(geometry: SCNSphere(radius: 0.22))
+                lamp.position = SCNVector3(side * 10.35, 5.2, z)
+                lamp.geometry?.firstMaterial = material(UIColor(red: 1, green: 0.58, blue: 0.2, alpha: 1),
+                                                         emission: UIColor(red: 1, green: 0.28, blue: 0.06, alpha: 1))
+                root.addChildNode(lamp)
+                let light = SCNNode()
+                let source = SCNLight()
+                source.type = .omni
+                source.color = UIColor(red: 1, green: 0.48, blue: 0.20, alpha: 1)
+                source.intensity = 260
+                source.attenuationEndDistance = 9
+                light.light = source
+                light.position = SCNVector3(side * 9.8, 5.1, z)
+                root.addChildNode(light)
+            }
+        }
+
+        let camera = SCNCamera()
+        camera.fieldOfView = 72
+        camera.zNear = 0.1
+        camera.zFar = 80
+        let cameraNode = SCNNode()
+        cameraNode.name = "playerCamera"
+        cameraNode.camera = camera
+        cameraNode.position = SCNVector3(0, 2.2, 12.5)
+        cameraNode.eulerAngles = SCNVector3(-0.06, 0, 0)
+        root.addChildNode(cameraNode)
+
+        let ambient = SCNNode()
+        let ambientLight = SCNLight()
+        ambientLight.type = .ambient
+        ambientLight.color = UIColor(white: 0.42, alpha: 1)
+        ambientLight.intensity = 320
+        ambient.light = ambientLight
+        root.addChildNode(ambient)
+
+        let stageLight = SCNNode()
+        let spot = SCNLight()
+        spot.type = .spot
+        spot.color = UIColor(red: 1, green: 0.58, blue: 0.32, alpha: 1)
+        spot.intensity = 900
+        spot.spotInnerAngle = 25
+        spot.spotOuterAngle = 65
+        spot.attenuationEndDistance = 24
+        stageLight.light = spot
+        stageLight.position = SCNVector3(0, 8.5, -5)
+        stageLight.eulerAngles = SCNVector3(-Float.pi / 2, 0, 0)
+        root.addChildNode(stageLight)
+
+        return scene
+    }
+
+    private static func addBox(_ root: SCNNode, name: String, position: SCNVector3,
+                               size: SCNVector3, color: UIColor) {
+        let geometry = SCNBox(width: CGFloat(size.x), height: CGFloat(size.y),
+                              length: CGFloat(size.z), chamferRadius: 0.04)
+        geometry.firstMaterial = material(color)
+        let node = SCNNode(geometry: geometry)
+        node.name = name
+        node.position = position
+        root.addChildNode(node)
+    }
+
+    private static func material(_ color: UIColor, emission: UIColor = .black) -> SCNMaterial {
+        let value = SCNMaterial()
+        value.diffuse.contents = color
+        value.emission.contents = emission
+        value.lightingModel = .physicallyBased
+        value.roughness.contents = 0.82
+        return value
+    }
+}
