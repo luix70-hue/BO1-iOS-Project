@@ -1,4 +1,4 @@
-name: Swift Core CI
+name: iOS Build and Core Tests
 
 on:
   push:
@@ -8,14 +8,23 @@ on:
   workflow_dispatch:
 
 jobs:
-  test:
+  build:
     runs-on: macos-14
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Select Swift
-        run: swift --version
+      - name: Select Xcode
+        run: xcodebuild -version
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
 
       - name: Run core tests
         run: swift test
+
+      - name: Build iOS Simulator app
+        run: xcodebuild -project BO1NativeResearch.xcodeproj -scheme BO1NativeResearch -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
