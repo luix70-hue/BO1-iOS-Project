@@ -131,7 +131,7 @@ final class MetalMeshRenderer: NSObject, MTKViewDelegate {
             SIMD4(core[0, 2], core[1, 2], core[2, 2], core[3, 2]),
             SIMD4(core[0, 3], core[1, 3], core[2, 3], core[3, 3])
         )
-        var uniforms = simd_float4x4(viewProjection * rotation)
+        var uniforms = viewProjection * rotation
         encoder.setRenderPipelineState(pipelineState)
         encoder.setVertexBuffer(vertexBuffer, offset: 0, index: 0)
         encoder.setVertexBytes(&uniforms, length: MemoryLayout<simd_float4x4>.stride, index: 1)
