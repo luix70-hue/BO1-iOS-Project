@@ -5,6 +5,7 @@ public struct ZombiesRuntime: Sendable {
     private var session: ZombiesGameSession
     private var entities = EntityWorld()
     private var enemyEntityIDs: Set<UInt64> = []
+    private var navigators: [UInt64: WaypointNavigator] = [:]
 
     public init(
         initialTargetCount: Int = 6,
@@ -67,18 +68,54 @@ public struct ZombiesRuntime: Sendable {
         guard session.registerEnemyDefeated() else { return false }
 
         enemyEntityIDs.remove(entityID)
+        navigators.removeValue(forKey: entityID)
         _ = entities.remove(id: entityID)
         return true
     }
 
+    /// Assigns an original waypoint route to an active placeholder enemy entity.
+    @discardableResult
+    public mutating func setNavigationPath(
+        for entityID: UInt64,
+        waypoints: [Vector3],
+        movementSpeed: Float = 1.5
+    ) -> Bool {
+        guard enemyEntityIDs.contains(entityID), entities.entity(id: entityID) != nil else {
+            return false
+        }
+        navigators[entityID] = WaypointNavigator(
+            waypoints: waypoints,
+            movementSpeed: movementSpeed
+        )
+        return true
+    }
+
     public mutating func updateEntities(deltaTime: TimeInterval) {
-        entities.update(deltaTime: deltaTime)
+        guard deltaTime.isFinite, deltaTime > 0 else { return }
+        for entityID in navigators.keys.sorted() {
+            guard var navigator = navigators[entityID],
+                  var entity = entities.entity(id: entityID) else { continue }
+            let oldPosition = entity.position
+            entity.position = navigator.update(position: oldPosition, deltaTime: deltaTime)
+            let dx = entity.position.x - oldPosition.x
+            let dz = entity.position.z - oldPosition.z
+            if abs(dx) + abs(dz) > 0.0001 {
+                entity.rotationRadians.y = atan2(dx, dz)
+            }
+            _ = entities.updateEntity(entity)
+            if navigator.isComplete {
+                navigators.removeValue(forKey: entityID)
+            } else {
+                navigators[entityID] = navigator
+            }
+        }
     }
 
     public mutating func reset() {
         session.reset()
         entities.removeAll(keepingIDSequence: false)
         enemyEntityIDs.removeAll()
+        navigators.removeAll()
     }
 }
 
