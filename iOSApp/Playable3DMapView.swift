@@ -1,0 +1,288 @@
+import SwiftUI
+import SceneKit
+import UIKit
+import Combine
+import BO1Core
+
+/// Shared first-person 3D survival prototype for all ten map selections.
+/// Kino uses the detailed theater scene; the other maps use the lightweight low-poly scenes.
+struct Playable3DMapView: View {
+    let map: ZombiesMapDefinition
+    @Environment(\.dismiss) private var dismiss
+    @State private var scene: SCNScene
+    @State private var zombies: [SCNNode] = []
+    @State private var health = 100
+    @State private var points = 500
+    @State private var round = 1
+    @State private var kills = 0
+    @State private var spawnClock: TimeInterval = 0
+    @State private var damageClock: TimeInterval = 0
+    @State private var gameOver = false
+    @State private var status = "SOBREVIVE"
+
+    init(map: ZombiesMapDefinition) {
+        self.map = map
+        let builtScene = map.id == "kino-der-toten"
+            ? KinoRemasteredScene.make()
+            : LowPolyMapScene.make(mapID: map.id)
+        _scene = State(initialValue: builtScene)
+    }
+
+    private var cameraName: String {
+        map.id == "kino-der-toten" ? "playerCamera" : "mapCamera"
+    }
+
+    var body: some View {
+        ZStack {
+            SceneView(
+                scene: scene,
+                pointOfView: scene.rootNode.childNode(withName: cameraName, recursively: true),
+                options: [.autoenablesDefaultLighting]
+            )
+            .ignoresSafeArea()
+
+            VStack(spacing: 0) {
+                HStack {
+                    Button { dismiss() } label: {
+                        Label("MAPAS", systemImage: "chevron.left")
+                            .font(.system(size: 11, weight: .black, design: .monospaced))
+                            .foregroundStyle(.orange)
+                    }
+                    Spacer()
+                    VStack(alignment: .trailing, spacing: 3) {
+                        Text(map.displayName.uppercased())
+                            .font(.system(size: 13, weight: .black, design: .rounded))
+                            .lineLimit(1)
+                        Text(map.id == "kino-der-toten" ? "3D REMASTER · ALTA CALIDAD" : "3D LOW POLY · OPTIMIZADO")
+                            .font(.system(size: 8, weight: .bold, design: .monospaced))
+                            .foregroundStyle(.orange)
+                    }
+                    .foregroundStyle(.white)
+                }
+                .padding(.horizontal, 17)
+                .padding(.vertical, 13)
+                .background(.black.opacity(0.78))
+
+                HStack(spacing: 14) {
+                    Label("\(health) HP", systemImage: "heart.fill").foregroundStyle(.red)
+                    Label("\(points) PTS", systemImage: "circle.fill").foregroundStyle(.yellow)
+                    Label("RONDA \(round)", systemImage: "flag.fill").foregroundStyle(.orange)
+                }
+                .font(.system(size: 10, weight: .black, design: .monospaced))
+                .padding(.horizontal, 12)
+                .padding(.vertical, 9)
+                .background(.black.opacity(0.68))
+                .clipShape(Capsule())
+                .padding(.top, 10)
+
+                Spacer()
+
+                Text(status)
+                    .font(.system(size: 10, weight: .black, design: .monospaced))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 7)
+                    .background(.black.opacity(0.65))
+                    .clipShape(Capsule())
+                    .padding(.bottom, 10)
+
+                HStack(alignment: .bottom) {
+                    VStack(spacing: 5) {
+                        moveButton("arrow.up", dx: 0, dz: -1)
+                        HStack(spacing: 5) {
+                            moveButton("arrow.left", dx: -1, dz: 0)
+                            moveButton("arrow.down", dx: 0, dz: 1)
+                            moveButton("arrow.right", dx: 1, dz: 0)
+                        }
+                    }
+
+                    Spacer()
+
+                    Button(action: shoot) {
+                        VStack(spacing: 5) {
+                            Image(systemName: "scope")
+                                .font(.system(size: 28, weight: .black))
+                            Text("DISPARAR")
+                                .font(.system(size: 9, weight: .black, design: .monospaced))
+                        }
+                        .foregroundStyle(.black)
+                        .frame(width: 94, height: 88)
+                        .background(.orange)
+                        .clipShape(RoundedRectangle(cornerRadius: 18))
+                    }
+                    .disabled(gameOver)
+                }
+                .padding(.horizontal, 18)
+                .padding(.bottom, 24)
+            }
+
+            if gameOver {
+                Color.black.opacity(0.78).ignoresSafeArea()
+                VStack(spacing: 14) {
+                    Text("FIN DE LA PARTIDA")
+                        .font(.system(size: 24, weight: .black, design: .rounded))
+                        .foregroundStyle(.white)
+                    Text("RONDA \(round)  ·  \(points) PUNTOS")
+                        .font(.system(size: 12, weight: .bold, design: .monospaced))
+                        .foregroundStyle(.orange)
+                    Button("VOLVER A JUGAR", action: restart)
+                        .font(.system(size: 12, weight: .black, design: .monospaced))
+                        .foregroundStyle(.black)
+                        .padding(.horizontal, 22)
+                        .padding(.vertical, 13)
+                        .background(.orange)
+                        .clipShape(RoundedRectangle(cornerRadius: 9))
+                    Button("VOLVER A MAPAS") { dismiss() }
+                        .font(.system(size: 11, weight: .bold, design: .monospaced))
+                        .foregroundStyle(.white)
+                }
+                .padding(24)
+                .background(Color(white: 0.10))
+                .clipShape(RoundedRectangle(cornerRadius: 16))
+                .padding(24)
+            }
+        }
+        .preferredColorScheme(.dark)
+        .onAppear { startIfNeeded() }
+        .onReceive(Timer.publish(every: 0.25, on: .main, in: .common).autoconnect()) { _ in
+            updateGame(delta: 0.25)
+        }
+    }
+
+    private func moveButton(_ symbol: String, dx: Float, dz: Float) -> some View {
+        Button {
+            movePlayer(dx: dx, dz: dz)
+        } label: {
+            Image(systemName: symbol)
+                .font(.system(size: 15, weight: .black))
+                .foregroundStyle(.white)
+                .frame(width: 43, height: 43)
+                .background(.black.opacity(0.76))
+                .clipShape(RoundedRectangle(cornerRadius: 11))
+                .overlay(RoundedRectangle(cornerRadius: 11).stroke(.white.opacity(0.25), lineWidth: 1))
+        }
+        .disabled(gameOver)
+    }
+
+    private func playerCamera() -> SCNNode? {
+        scene.rootNode.childNode(withName: cameraName, recursively: true)
+    }
+
+    private func movePlayer(dx: Float, dz: Float) {
+        guard !gameOver, let camera = playerCamera() else { return }
+        let x = min(max(camera.position.x + dx * 1.35, -13), 13)
+        let z = min(max(camera.position.z + dz * 1.35, -1), 17)
+        camera.position = SCNVector3(x, camera.position.y, z)
+    }
+
+    private func startIfNeeded() {
+        guard zombies.isEmpty else { return }
+        for _ in 0..<4 { spawnZombie() }
+    }
+
+    private func spawnZombie() {
+        guard zombies.count < 10 else { return }
+        let zombie = SCNNode()
+        zombie.name = "prototypeZombie"
+        let body = SCNCapsule(capRadius: 0.38, height: 1.35)
+        body.firstMaterial = zombieMaterial(UIColor(red: 0.25, green: 0.39, blue: 0.23, alpha: 1))
+        let bodyNode = SCNNode(geometry: body)
+        bodyNode.position = SCNVector3(0, 0.8, 0)
+        zombie.addChildNode(bodyNode)
+
+        let head = SCNNode(geometry: SCNSphere(radius: 0.34))
+        head.position = SCNVector3(0, 1.62, 0)
+        head.geometry?.firstMaterial = zombieMaterial(UIColor(red: 0.52, green: 0.57, blue: 0.40, alpha: 1))
+        zombie.addChildNode(head)
+
+        let eyeMaterial = zombieMaterial(.red)
+        for x: Float in [-0.12, 0.12] {
+            let eye = SCNNode(geometry: SCNSphere(radius: 0.045))
+            eye.position = SCNVector3(x, 1.67, -0.29)
+            eye.geometry?.firstMaterial = eyeMaterial
+            zombie.addChildNode(eye)
+        }
+
+        let x = Float.random(in: -10...10)
+        let z = Float.random(in: -14 ... -7)
+        zombie.position = SCNVector3(x, 0, z)
+        scene.rootNode.addChildNode(zombie)
+        zombies.append(zombie)
+    }
+
+    private func zombieMaterial(_ color: UIColor) -> SCNMaterial {
+        let material = SCNMaterial()
+        material.diffuse.contents = color
+        material.lightingModel = .lambert
+        return material
+    }
+
+    private func shoot() {
+        guard !gameOver, let camera = playerCamera() else { return }
+        guard let target = zombies.min(by: { distance($0.position, camera.position) < distance($1.position, camera.position) }),
+              distance(target.position, camera.position) < 25 else {
+            status = "NO HAY OBJETIVO CERCA"
+            return
+        }
+        target.removeFromParentNode()
+        zombies.removeAll { $0 === target }
+        points += 100
+        kills += 1
+        status = "+100 PUNTOS"
+        if kills >= 6 {
+            kills = 0
+            round += 1
+            status = "RONDA \(round)"
+        }
+    }
+
+    private func distance(_ a: SCNVector3, _ b: SCNVector3) -> Float {
+        let dx = a.x - b.x
+        let dz = a.z - b.z
+        return sqrt(dx * dx + dz * dz)
+    }
+
+    private func updateGame(delta: TimeInterval) {
+        guard !gameOver, let camera = playerCamera() else { return }
+        spawnClock += delta
+        damageClock += delta
+        if spawnClock >= max(1.5, 4.5 - Double(round) * 0.12) {
+            spawnClock = 0
+            spawnZombie()
+        }
+
+        for zombie in zombies {
+            let dx = camera.position.x - zombie.position.x
+            let dz = camera.position.z - zombie.position.z
+            let length = max(0.001, sqrt(dx * dx + dz * dz))
+            zombie.position.x += dx / length * 0.12
+            zombie.position.z += dz / length * 0.12
+        }
+
+        if zombies.contains(where: { distance($0.position, camera.position) < 2.2 }), damageClock >= 1.0 {
+            health = max(0, health - 10)
+            damageClock = 0
+            status = "¡TE ESTÁN ALCANZANDO!"
+            if health == 0 { gameOver = true }
+        }
+    }
+
+    private func restart() {
+        for zombie in zombies { zombie.removeFromParentNode() }
+        zombies.removeAll()
+        health = 100
+        points = 500
+        round = 1
+        kills = 0
+        spawnClock = 0
+        damageClock = 0
+        gameOver = false
+        status = "SOBREVIVE"
+        if let camera = playerCamera() {
+            camera.position = map.id == "kino-der-toten"
+                ? SCNVector3(0, 2.2, 12.5)
+                : SCNVector3(0, 2.4, 25)
+        }
+        for _ in 0..<4 { spawnZombie() }
+    }
+}
