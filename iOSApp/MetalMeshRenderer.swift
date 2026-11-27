@@ -2,6 +2,7 @@ import Foundation
 import Metal
 import MetalKit
 import simd
+import QuartzCore
 import BO1Core
 
 /// First indexed-mesh renderer. Draws an original test cube using the core camera.
