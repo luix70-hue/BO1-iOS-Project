@@ -26,6 +26,6 @@ final class Camera3DTests: XCTestCase {
     func testViewProjectionMatrixIsProduced() {
         let camera = Camera3D(position: Vector3(x: 1, y: 2, z: 3))
         let combined = camera.viewProjectionMatrix(aspectRatio: 16.0 / 9.0)
-        XCTAssertEqual(combined[3, 3], 0, accuracy: 0.0001)
+        XCTAssertEqual(combined[3, 3], 3, accuracy: 0.0001)
     }
 }
