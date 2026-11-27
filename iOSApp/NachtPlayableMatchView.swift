@@ -37,8 +37,6 @@ struct ZombiesPlayableMatchView: View {
         ("east", "PUERTA ESTE", 1000, 0.64)
     ]
     private var quickReviveCost: Int { isCooperativeMatch ? 1500 : 500 }
-    private var quickReviveSpeedMultiplier: Double { isCooperativeMatch ? 2.0 : 1.0 }
-
     private var perks: [(id: String, name: String, cost: Int, symbol: String)] {
         [
             ("jugger", "JUGGERNOG", 2500, "heart.fill"),
