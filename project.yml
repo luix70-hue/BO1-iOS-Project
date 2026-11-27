@@ -16,6 +16,7 @@ targets:
           - Resources/**
           - Shaders/**
       - path: iOSApp/Resources/LoadingScreens
+        type: folder
         buildPhase: resources
     settings:
       base:
