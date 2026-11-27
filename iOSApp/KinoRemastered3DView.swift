@@ -129,6 +129,59 @@ private enum KinoRemasteredScene {
             }
         }
 
+        // High-detail remaster pass: balcony rails, wall panels, aisle carpet,
+        // ceiling ribs, ornate trim and layered theater lighting.
+        for side: Float in [-1, 1] {
+            addBox(root, name: "balconyBase_\(side)", position: SCNVector3(side * 7.8, 4.0, 1.0),
+                   size: SCNVector3(4.8, 0.45, 18), color: UIColor(red: 0.13, green: 0.095, blue: 0.08, alpha: 1))
+            addBox(root, name: "balconyFront_\(side)", position: SCNVector3(side * 7.8, 4.8, -7.5),
+                   size: SCNVector3(4.8, 1.2, 0.35), color: UIColor(red: 0.48, green: 0.30, blue: 0.15, alpha: 1))
+            for panel in 0..<5 {
+                let z = Float(panel) * 3.2 - 5.5
+                addBox(root, name: "wallPanel_\(side)_\(panel)",
+                       position: SCNVector3(side * 10.48, 3.0, z),
+                       size: SCNVector3(0.16, 2.4, 2.1),
+                       color: UIColor(red: 0.30, green: 0.19, blue: 0.15, alpha: 1))
+            }
+            for rib in 0..<6 {
+                let z = Float(rib) * 4.5 - 11
+                addBox(root, name: "ceilingRib_\(side)_\(rib)",
+                       position: SCNVector3(side * 6.5, 9.55, z),
+                       size: SCNVector3(0.28, 0.35, 3.8),
+                       color: UIColor(red: 0.42, green: 0.29, blue: 0.19, alpha: 1))
+            }
+        }
+
+        // Center aisle and carpet runner with brass edging.
+        addBox(root, name: "centerCarpet", position: SCNVector3(0, 0.015, 5.2),
+               size: SCNVector3(2.5, 0.035, 13.5),
+               color: UIColor(red: 0.30, green: 0.025, blue: 0.035, alpha: 1))
+        for side: Float in [-1, 1] {
+            addBox(root, name: "carpetTrim_\(side)", position: SCNVector3(side * 1.32, 0.04, 5.2),
+                   size: SCNVector3(0.08, 0.05, 13.5),
+                   color: UIColor(red: 0.68, green: 0.47, blue: 0.22, alpha: 1))
+        }
+
+        // Ornate ceiling medallion and hanging chandelier.
+        let medallion = SCNNode(geometry: SCNTorus(ringRadius: 2.0, pipeRadius: 0.12))
+        medallion.position = SCNVector3(0, 9.55, 1.5)
+        medallion.geometry?.firstMaterial = material(UIColor(red: 0.62, green: 0.43, blue: 0.22, alpha: 1))
+        root.addChildNode(medallion)
+        let chandelier = SCNNode(geometry: SCNSphere(radius: 0.55))
+        chandelier.position = SCNVector3(0, 8.6, 1.5)
+        chandelier.geometry?.firstMaterial = material(UIColor(red: 1, green: 0.62, blue: 0.28, alpha: 1),
+                                                       emission: UIColor(red: 1, green: 0.34, blue: 0.08, alpha: 1))
+        root.addChildNode(chandelier)
+
+        // Additional aisle and balcony fixtures for layered warm lighting.
+        for x: Float in [-6, -2, 2, 6] {
+            let fixture = SCNNode(geometry: SCNBox(width: 0.7, height: 0.12, length: 1.1, chamferRadius: 0.08))
+            fixture.position = SCNVector3(x, 9.45, -3)
+            fixture.geometry?.firstMaterial = material(UIColor(red: 1, green: 0.72, blue: 0.42, alpha: 1),
+                                                        emission: UIColor(red: 0.8, green: 0.32, blue: 0.08, alpha: 1))
+            root.addChildNode(fixture)
+        }
+
         let camera = SCNCamera()
         camera.fieldOfView = 72
         camera.zNear = 0.1
