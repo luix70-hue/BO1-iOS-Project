@@ -6,6 +6,7 @@ import AVFoundation
 /// This is not a recreation of Call of Duty assets or gameplay code.
 struct ZombiesPlayableMatchView: View {
     let map: ZombiesMapDefinition
+    var isCooperativeMatch: Bool = false
     @Environment(\.dismiss) private var dismiss
     @State private var player = CGPoint(x: 0.5, y: 0.58)
     @State private var moveInput = CGVector.zero
@@ -27,6 +28,7 @@ struct ZombiesPlayableMatchView: View {
     @State private var boxMessage: String?
     @State private var unlockedDoors: Set<String> = []
     @State private var purchasedPerks: Set<String> = []
+    @State private var quickRevivesRemaining = 5
 
     private let roundLength = 6
     private let mysteryBoxCost = 950
@@ -34,11 +36,16 @@ struct ZombiesPlayableMatchView: View {
         ("west", "PUERTA OESTE", 750, 0.36),
         ("east", "PUERTA ESTE", 1000, 0.64)
     ]
-    private let perks: [(id: String, name: String, cost: Int, symbol: String)] = [
-        ("jugger", "RESISTENCIA", 2500, "heart.fill"),
-        ("speed", "RECARGA", 2000, "bolt.fill"),
-        ("revive", "REANIMACIÓN", 1500, "cross.case.fill")
-    ]
+    private var quickReviveCost: Int { isCooperativeMatch ? 1500 : 500 }
+    private var quickReviveSpeedMultiplier: Double { isCooperativeMatch ? 2.0 : 1.0 }
+
+    private var perks: [(id: String, name: String, cost: Int, symbol: String)] {
+        [
+            ("jugger", "JUGGERNOG", 2500, "heart.fill"),
+            ("speed", "SPEED COLA", 2000, "bolt.fill"),
+            ("revive", "QUICK REVIVE", quickReviveCost, "cross.case.fill")
+        ]
+    }
 
     private var maxHealth: Int { purchasedPerks.contains("jugger") ? 200 : 100 }
 
@@ -121,6 +128,9 @@ struct ZombiesPlayableMatchView: View {
                     HStack(spacing: 14) {
                         Label("\(points)", systemImage: "star.fill")
                         Label("\(health) HP", systemImage: "heart.fill")
+                        if purchasedPerks.contains("revive") && !isCooperativeMatch {
+                            Label("REVIVIR \(quickRevivesRemaining)", systemImage: "cross.case.fill")
+                        }
                         Label("\(enemies.count) Z", systemImage: "figure.walk")
                     }
                     .font(.system(size: 12, weight: .bold, design: .monospaced))
@@ -508,8 +518,7 @@ struct ZombiesPlayableMatchView: View {
             let dx = player.x - enemies[index].x
             let dy = player.y - enemies[index].y
             let distance = max(0.001, sqrt(dx * dx + dy * dy))
-            let speedBoost: CGFloat = purchasedPerks.contains("speed") ? 1.35 : 1.0
-            let speed = CGFloat(0.075 + Double(round) * 0.003) * speedBoost
+            let speed = CGFloat(0.075 + Double(round) * 0.003)
             enemies[index].x += dx / distance * dt * speed
             enemies[index].y += dy / distance * dt * speed
         }
@@ -520,8 +529,17 @@ struct ZombiesPlayableMatchView: View {
             damageClock = 0
             sounds.play(.hit)
             if health == 0 {
-                gameOver = true
-                sounds.play(.gameOver)
+                if purchasedPerks.contains("revive") && !isCooperativeMatch && quickRevivesRemaining > 0 {
+                    quickRevivesRemaining -= 1
+                    health = maxHealth
+                    enemies.removeAll { hypot($0.x - player.x, $0.y - player.y) < 0.14 }
+                    damageClock = 0
+                    boxMessage = "QUICK REVIVE · TE QUEDAN \(quickRevivesRemaining)"
+                    sounds.play(.roundUp)
+                } else {
+                    gameOver = true
+                    sounds.play(.gameOver)
+                }
             }
         }
 
@@ -571,7 +589,10 @@ struct ZombiesPlayableMatchView: View {
         points -= cost
         purchasedPerks.insert(id)
         if id == "jugger" { health = min(maxHealth, health + 100) }
-        if id == "revive" { health = min(maxHealth, health + 50) }
+        if id == "revive" {
+            quickRevivesRemaining = 5
+            health = min(maxHealth, health + 50)
+        }
         sounds.play(.roundUp)
     }
 
@@ -602,6 +623,7 @@ struct ZombiesPlayableMatchView: View {
         health = 100
         unlockedDoors = []
         purchasedPerks = []
+        quickRevivesRemaining = 5
         points = 0
         round = 1
         killsThisRound = 0
