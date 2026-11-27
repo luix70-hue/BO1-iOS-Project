@@ -175,7 +175,29 @@ struct Playable3DMapView: View {
         let nextZ = camera.position.z + dz * 1.35
         let x = min(max(nextX, isKino ? -9.7 : -30.5), isKino ? 9.7 : 30.5)
         let z = min(max(nextZ, isKino ? -14.0 : -38.0), isKino ? 13.8 : 22.0)
+        guard isKino || canOccupy(x: x, z: z) else { return }
         camera.position = SCNVector3(x, camera.position.y, z)
+    }
+
+    /// Prevents walking through room walls, door jambs, pillars or the outer shell.
+    private func canOccupy(x: Float, z: Float) -> Bool {
+        var blocked = false
+        scene.rootNode.enumerateChildNodes { node, stop in
+            guard let name = node.name,
+                  name.hasPrefix("roomWall") || name.hasPrefix("outerBoundary")
+                    || name.hasPrefix("doorJamb") || name.hasPrefix("zonePillar"),
+                  let geometry = node.geometry else { return }
+            let bounds = geometry.boundingBox
+            let minX = node.position.x + bounds.min.x - 0.42
+            let maxX = node.position.x + bounds.max.x + 0.42
+            let minZ = node.position.z + bounds.min.z - 0.42
+            let maxZ = node.position.z + bounds.max.z + 0.42
+            if x >= minX && x <= maxX && z >= minZ && z <= maxZ {
+                blocked = true
+                stop.pointee = true
+            }
+        }
+        return !blocked
     }
 
     private func startIfNeeded() {
