@@ -31,12 +31,16 @@ public struct PlayerMotion: Equatable, Sendable {
     public var movementSpeed: Float
     public var lookSensitivity: Float
     public var maximumPitchRadians: Float
+    public var collisionRadius: Float
+    public var collisionWorld: CollisionWorld
 
     public init(
         position: Vector3 = .zero,
         movementSpeed: Float = 3.0,
         lookSensitivity: Float = 0.0025,
-        maximumPitchRadians: Float = 1.45
+        maximumPitchRadians: Float = 1.45,
+        collisionRadius: Float = 0.25,
+        collisionWorld: CollisionWorld = .empty
     ) {
         self.position = position
         self.yawRadians = 0
@@ -44,6 +48,8 @@ public struct PlayerMotion: Equatable, Sendable {
         self.movementSpeed = max(movementSpeed, 0)
         self.lookSensitivity = max(lookSensitivity, 0)
         self.maximumPitchRadians = min(max(maximumPitchRadians, 0.1), 1.55)
+        self.collisionRadius = max(collisionRadius, 0)
+        self.collisionWorld = collisionWorld
     }
 
     public mutating func update(input: PlayerInput, deltaTime: TimeInterval) {
@@ -70,6 +76,11 @@ public struct PlayerMotion: Equatable, Sendable {
             z: localMovement.x * sine + localMovement.z * cosine
         )
 
-        position = position + worldMovement * (movementSpeed * delta)
+        let proposedPosition = position + worldMovement * (movementSpeed * delta)
+        position = collisionWorld.resolve(
+            from: position,
+            proposed: proposedPosition,
+            radius: collisionRadius
+        )
     }
 }
