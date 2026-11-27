@@ -20,6 +20,7 @@ targets:
         buildPhase: resources
     settings:
       base:
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         PRODUCT_BUNDLE_IDENTIFIER: com.luix70.bo1native
         PRODUCT_NAME: BO1 Native Research
         SWIFT_VERSION: "5.9"
