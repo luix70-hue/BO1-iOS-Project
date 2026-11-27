@@ -29,6 +29,7 @@ This repository will not include copyrighted game code, maps, textures, audio, e
 - `EntityWorld` stores original 3D entity transforms and integrates simple linear velocity with bounded frame steps.
 - `ZombiesRuntime` connects spawn tickets to placeholder 3D entities and ties entity removal to round progress.
 - `WaypointNavigator` follows supplied XZ-plane waypoint routes; `ZombiesRuntime` can assign routes to active placeholder entities and update their positions and facing.
+- `ZombiesMapCatalog` lists the ten classic BO1 Zombies maps and their release packs; `ZombiesMapSelection` tracks a selected map (Kino by default). This is a metadata/selection layer only, not the actual maps, geometry, or original assets.
 - Its rules are original prototype logic with unit tests; they are not claimed to match BO1's proprietary implementation.
 - This work does not use an ISO, disc reader, or Xbox 360 emulator.
 
