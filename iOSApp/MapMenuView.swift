@@ -67,7 +67,7 @@ struct MapMenuView: View {
                         }
                     }
 
-                    Text("Imágenes de carga integradas. Los escenarios jugables y sus recursos de juego todavía no están implementados.")
+                    Text("Nacht der Untoten ya tiene una primera partida prototipo. Los demás escenarios siguen pendientes.")
                         .font(.system(size: 11))
                         .foregroundStyle(.white.opacity(0.45))
                         .padding(.top, 4)
@@ -77,10 +77,12 @@ struct MapMenuView: View {
             }
         }
         .preferredColorScheme(.dark)
-        .sheet(item: $selectedMap) { map in
-            MapLoadingScreen(map: map)
-                .presentationDetents([.large])
-                .presentationDragIndicator(.visible)
+        .fullScreenCover(item: $selectedMap) { map in
+            if map.id == "nacht-der-untoten" {
+                NachtPlayableMatchView()
+            } else {
+                MapLoadingScreen(map: map)
+            }
         }
     }
 
