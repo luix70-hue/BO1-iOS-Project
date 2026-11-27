@@ -107,10 +107,20 @@ final class MetalMeshRenderer: NSObject, MTKViewDelegate {
         super.init()
     }
 
-    /// Applies touch-drag input to the first-person camera.
+    /// Applies right-side touch-drag input to the first-person camera.
     func rotateCamera(deltaX: Float, deltaY: Float) {
         camera.yawRadians += deltaX * 0.005
         camera.pitchRadians = min(max(camera.pitchRadians - deltaY * 0.005, -1.5), 1.5)
+    }
+
+    /// Applies left-side touch-drag input as relative player movement.
+    func movePlayer(deltaX: Float, deltaY: Float) {
+        let forward = -deltaY * 0.008
+        let right = deltaX * 0.008
+        let cosine = cos(camera.yawRadians)
+        let sine = sin(camera.yawRadians)
+        camera.position.x += right * cosine + forward * sine
+        camera.position.z += right * sine - forward * cosine
     }
 
     func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {}
