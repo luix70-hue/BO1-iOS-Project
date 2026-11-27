@@ -24,6 +24,7 @@ This repository will not include copyrighted game code, maps, textures, audio, e
 ## Native gameplay systems in progress
 
 - `ZombiesRoundDirector` manages round number, remaining targets, round completion, configurable progression, and a target-count cap.
+- `EnemySpawnDirector` issues timed spawn tickets, enforces a configurable active-enemy cap, and releases capacity as encounters are completed.
 - Its rules are original prototype logic with unit tests; they are not claimed to match BO1's proprietary implementation.
 - This work does not use an ISO, disc reader, or Xbox 360 emulator.
 
