@@ -67,4 +67,29 @@ final class ZombiesRuntimeTests: XCTestCase {
         XCTAssertTrue(runtime.activeEnemyEntities.isEmpty)
         XCTAssertEqual(runtime.state.game.round.roundNumber, 0)
     }
+    func testNavigationMovesActiveEnemyAlongAssignedPath() {
+        var runtime = ZombiesRuntime(initialTargetCount: 1, spawnInterval: 0.1)
+        _ = runtime.startNextRound()
+        let spawned = runtime.advance(deltaTime: 0.1)
+        let enemy = spawned[0]
+
+        XCTAssertTrue(runtime.setNavigationPath(
+            for: enemy.id,
+            waypoints: [Vector3(x: enemy.position.x + 2, y: 0, z: enemy.position.z)],
+            movementSpeed: 2
+        ))
+        runtime.updateEntities(deltaTime: 0.25)
+
+        let moved = runtime.activeEnemyEntities.first
+        XCTAssertEqual(moved?.position.x ?? 0, enemy.position.x + 0.5, accuracy: 0.0001)
+    }
+
+    func testNavigationCannotBeAssignedToUnknownEntity() {
+        var runtime = ZombiesRuntime(initialTargetCount: 1)
+        XCTAssertFalse(runtime.setNavigationPath(
+            for: 999,
+            waypoints: [Vector3(x: 1, y: 0, z: 0)]
+        ))
+    }
+
 }
