@@ -85,7 +85,7 @@ final class MetalMeshRenderer: NSObject, MTKViewDelegate {
             descriptor.colorAttachments[0].pixelFormat = view.colorPixelFormat
             let vertexDescriptor = MTLVertexDescriptor()
             vertexDescriptor.attributes[0].format = .float4
-            vertexDescriptor.attributes[0].offset = MemoryLayout<SIMD4<Float>>.offset(of: \.zero)!
+            vertexDescriptor.attributes[0].offset = 0
             vertexDescriptor.attributes[0].bufferIndex = 0
             vertexDescriptor.attributes[1].format = .float4
             vertexDescriptor.attributes[1].offset = MemoryLayout<SIMD4<Float>>.stride
