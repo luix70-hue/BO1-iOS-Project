@@ -22,8 +22,27 @@ struct ZombiesPlayableMatchView: View {
     @State private var spawnClock: TimeInterval = 0
     @State private var fireClock: TimeInterval = 0
     @State private var damageClock: TimeInterval = 0
+    @State private var weaponName = "PISTOLA"
+    @State private var boxResult: String?
+    @State private var boxMessage: String?
 
     private let roundLength = 6
+    private let mysteryBoxCost = 950
+
+    private var boxPosition: CGPoint {
+        switch map.id {
+        case "five": return CGPoint(x: 0.72, y: 0.31)
+        case "ascension": return CGPoint(x: 0.28, y: 0.31)
+        case "call-of-the-dead": return CGPoint(x: 0.72, y: 0.58)
+        case "shangri-la": return CGPoint(x: 0.28, y: 0.58)
+        case "moon": return CGPoint(x: 0.50, y: 0.29)
+        case "nacht-der-untoten": return CGPoint(x: 0.72, y: 0.31)
+        case "verruckt": return CGPoint(x: 0.28, y: 0.31)
+        case "shi-no-numa": return CGPoint(x: 0.72, y: 0.58)
+        case "der-riese": return CGPoint(x: 0.28, y: 0.58)
+        default: return CGPoint(x: 0.50, y: 0.30)
+        }
+    }
 
     private var accentColor: Color {
         switch map.id {
@@ -95,6 +114,34 @@ struct ZombiesPlayableMatchView: View {
                     .foregroundStyle(.white)
                     .padding(.top, 12)
 
+                    HStack(spacing: 8) {
+                        Image(systemName: "shippingbox.fill")
+                            .foregroundStyle(.orange)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("CAJA MISTERIOSA")
+                                .font(.system(size: 10, weight: .black, design: .monospaced))
+                            Text("ARMA: \(weaponName) · 950 PTS")
+                                .font(.system(size: 8, weight: .bold, design: .monospaced))
+                                .foregroundStyle(.white.opacity(0.65))
+                        }
+                        Spacer()
+                        Button("USAR") { useMysteryBox() }
+                            .font(.system(size: 10, weight: .black, design: .monospaced))
+                            .foregroundStyle(.black)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 9)
+                            .background(Color.orange)
+                            .clipShape(RoundedRectangle(cornerRadius: 7))
+                            .disabled(points < mysteryBoxCost)
+                            .opacity(points >= mysteryBoxCost ? 1 : 0.45)
+                    }
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 9)
+                    .background(Color.black.opacity(0.72))
+                    .clipShape(RoundedRectangle(cornerRadius: 9))
+                    .padding(.horizontal, 18)
+                    .padding(.top, 18)
+
                     Spacer()
 
                     HStack(alignment: .bottom) {
@@ -144,6 +191,35 @@ struct ZombiesPlayableMatchView: View {
                     }
                     .padding(.horizontal, 24)
                     .padding(.bottom, 24)
+                }
+
+                if let result = boxResult ?? boxMessage {
+                    Color.black.opacity(0.68).ignoresSafeArea()
+                    VStack(spacing: 12) {
+                        Image(systemName: boxResult == nil ? "info.circle.fill" : "shippingbox.fill")
+                            .font(.system(size: 34))
+                            .foregroundStyle(.orange)
+                        Text(boxResult == nil ? "CAJA MISTERIOSA" : "¡ARMA CONSEGUIDA!")
+                            .font(.system(size: 19, weight: .black, design: .rounded))
+                            .foregroundStyle(.white)
+                        Text(result)
+                            .font(.system(size: 14, weight: .bold, design: .monospaced))
+                            .foregroundStyle(.orange)
+                        Button("CONTINUAR") {
+                            boxResult = nil
+                            boxMessage = nil
+                        }
+                        .font(.system(size: 11, weight: .black, design: .monospaced))
+                        .foregroundStyle(.black)
+                        .padding(.horizontal, 22)
+                        .padding(.vertical, 12)
+                        .background(.orange)
+                        .clipShape(RoundedRectangle(cornerRadius: 8))
+                    }
+                    .padding(24)
+                    .background(Color(red: 0.08, green: 0.09, blue: 0.11))
+                    .clipShape(RoundedRectangle(cornerRadius: 14))
+                    .padding(28)
                 }
 
                 if gameOver {
@@ -243,6 +319,20 @@ struct ZombiesPlayableMatchView: View {
             context.fill(Path(roundedRect: stripe, cornerRadius: 1),
                          with: .color(index.isMultiple(of: 2) ? accentColor.opacity(0.7) : .white.opacity(0.25)))
         }
+
+        // Caja misteriosa original: su posición cambia según el mapa seleccionado.
+        let boxCenter = CGPoint(x: boxPosition.x * size.width, y: boxPosition.y * size.height)
+        let boxRect = CGRect(x: boxCenter.x - 20, y: boxCenter.y - 13, width: 40, height: 26)
+        context.fill(Path(roundedRect: boxRect.offsetBy(dx: 3, dy: 4), cornerRadius: 4),
+                     with: .color(.black.opacity(0.5)))
+        context.fill(Path(roundedRect: boxRect, cornerRadius: 4),
+                     with: .color(Color(red: 0.30, green: 0.19, blue: 0.10)))
+        context.stroke(Path(roundedRect: boxRect, cornerRadius: 4),
+                       with: .color(.orange), lineWidth: 2)
+        let lid = CGRect(x: boxRect.minX - 2, y: boxRect.minY - 6, width: 44, height: 8)
+        context.fill(Path(roundedRect: lid, cornerRadius: 3), with: .color(.orange))
+        context.fill(Path(roundedRect: CGRect(x: boxCenter.x - 3, y: boxCenter.y - 5, width: 6, height: 12), cornerRadius: 2),
+                     with: .color(.yellow))
 
         // Enemigos con sombra, cuerpo, cabeza, extremidades y ojos.
         for enemy in enemies {
@@ -376,6 +466,25 @@ struct ZombiesPlayableMatchView: View {
         }
     }
 
+    private func useMysteryBox() {
+        guard points >= mysteryBoxCost else {
+            boxMessage = "NECESITAS 950 PUNTOS"
+            return
+        }
+        points -= mysteryBoxCost
+        let weapons = [
+            "RIFLE DE ASALTO",
+            "SUBFUSIL",
+            "ESCOPETA",
+            "RIFLE DE PRECISIÓN",
+            "AMETRALLADORA",
+            "PISTOLA PESADA"
+        ]
+        weaponName = weapons.randomElement() ?? "RIFLE DE ASALTO"
+        boxResult = weaponName
+        sounds.play(.roundUp)
+    }
+
     private func restart() {
         player = CGPoint(x: 0.5, y: 0.58)
         moveInput = .zero
@@ -385,6 +494,9 @@ struct ZombiesPlayableMatchView: View {
         points = 0
         round = 1
         killsThisRound = 0
+        weaponName = "PISTOLA"
+        boxResult = nil
+        boxMessage = nil
         spawnClock = 0
         fireClock = 0
         damageClock = 0
