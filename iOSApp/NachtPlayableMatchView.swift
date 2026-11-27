@@ -41,6 +41,7 @@ struct ZombiesPlayableMatchView: View {
         [
             ("jugger", "JUGGERNOG", 2500, "heart.fill"),
             ("speed", "SPEED COLA", 2000, "bolt.fill"),
+            ("doubletap", "DOUBLE TAP", 2000, "bolt.circle.fill"),
             ("revive", "QUICK REVIVE", quickReviveCost, "cross.case.fill")
         ]
     }
@@ -543,7 +544,8 @@ struct ZombiesPlayableMatchView: View {
 
         if isFiring {
             fireClock += delta
-            let fireInterval = purchasedPerks.contains("speed") ? 0.16 : 0.24
+            let baseFireInterval = purchasedPerks.contains("speed") ? 0.16 : 0.24
+            let fireInterval = purchasedPerks.contains("doubletap") ? baseFireInterval / 2 : baseFireInterval
             if fireClock >= fireInterval {
                 fireClock = 0
                 sounds.play(.shot)
