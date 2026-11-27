@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import BO1Core
 
 struct MapMenuView: View {
@@ -38,23 +39,9 @@ struct MapMenuView: View {
                                 selectedMap = map
                             } label: {
                                 VStack(alignment: .leading, spacing: 12) {
-                                    ZStack {
-                                        RoundedRectangle(cornerRadius: 9)
-                                            .fill(
-                                                LinearGradient(
-                                                    colors: [
-                                                        Color(red: 0.18, green: 0.20, blue: 0.22),
-                                                        Color(red: 0.07, green: 0.08, blue: 0.10)
-                                                    ],
-                                                    startPoint: .topLeading,
-                                                    endPoint: .bottomTrailing
-                                                )
-                                            )
-                                        Image(systemName: "map")
-                                            .font(.system(size: 28, weight: .light))
-                                            .foregroundStyle(Color.orange.opacity(0.9))
-                                    }
-                                    .frame(height: 78)
+                                    MapArtwork(map: map)
+                                        .frame(height: 112)
+                                        .clipShape(RoundedRectangle(cornerRadius: 9))
 
                                     Text(map.displayName.uppercased())
                                         .font(.system(size: 13, weight: .heavy, design: .rounded))
@@ -80,7 +67,7 @@ struct MapMenuView: View {
                         }
                     }
 
-                    Text("Selector y pantallas de carga en desarrollo. Los escenarios y recursos originales todavía no están integrados.")
+                    Text("Imágenes de carga integradas. Los escenarios jugables y sus recursos de juego todavía no están implementados.")
                         .font(.system(size: 11))
                         .foregroundStyle(.white.opacity(0.45))
                         .padding(.top, 4)
@@ -108,6 +95,29 @@ struct MapMenuView: View {
     }
 }
 
+private struct MapArtwork: View {
+    let map: ZombiesMapDefinition
+
+    var body: some View {
+        Group {
+            if let image = loadMapImage(map.id) {
+                Image(uiImage: image)
+                    .resizable()
+                    .scaledToFill()
+            } else {
+                ZStack {
+                    Color(white: 0.12)
+                    Image(systemName: "map")
+                        .font(.system(size: 28, weight: .light))
+                        .foregroundStyle(Color.orange)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .clipped()
+    }
+}
+
 private struct MapLoadingScreen: View {
     let map: ZombiesMapDefinition
     @Environment(\.dismiss) private var dismiss
@@ -130,6 +140,12 @@ private struct MapLoadingScreen: View {
 
                 Spacer()
 
+                MapArtwork(map: map)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 245)
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
+                    .padding(.bottom, 24)
+
                 Text(map.displayName.uppercased())
                     .font(.system(size: 34, weight: .black, design: .rounded))
                     .foregroundStyle(.white)
@@ -147,16 +163,7 @@ private struct MapLoadingScreen: View {
                     .frame(height: 2)
                     .padding(.top, 18)
 
-                HStack(spacing: 12) {
-                    ProgressView()
-                        .tint(.orange)
-                    Text("Pantalla de carga de demostración")
-                        .font(.system(size: 12, weight: .medium))
-                        .foregroundStyle(.white.opacity(0.75))
-                }
-                .padding(.top, 22)
-
-                Text("Los archivos, geometría y recursos originales de este mapa todavía no están integrados. Esta pantalla es la interfaz; no significa que el mapa ya se pueda jugar.")
+                Text("Pantalla de carga ilustrativa integrada. La imagen no carga ni contiene la geometría, lógica o recursos necesarios para jugar el mapa.")
                     .font(.system(size: 12))
                     .foregroundStyle(.white.opacity(0.55))
                     .fixedSize(horizontal: false, vertical: true)
@@ -181,3 +188,28 @@ private struct MapLoadingScreen: View {
         .preferredColorScheme(.dark)
     }
 }
+
+private func loadMapImage(_ mapID: String) -> UIImage? {
+    guard let fileName = mapLoadingImageFiles[mapID],
+          let url = Bundle.main.url(
+            forResource: fileName,
+            withExtension: "jpeg",
+            subdirectory: "LoadingScreens"
+          ) else {
+        return nil
+    }
+    return UIImage(contentsOfFile: url.path)
+}
+
+private let mapLoadingImageFiles: [String: String] = [
+    "shangri-la": "13F666AA-CD61-4059-BF5C-929E2F8AC2F5",
+    "ascension": "1B67420C-8F25-4F5A-AA84-1DDE2228646E",
+    "shi-no-numa": "356EBBEB-6EE1-4DFC-BCFA-587932D47724",
+    "moon": "76CE8DF5-F46F-4DBD-BE10-9570A06B0126",
+    "call-of-the-dead": "7FA2DFC2-68F3-4104-9F3A-A258FD4F3B45",
+    "verruckt": "944EFB54-AD50-4E15-AFF1-E9C81398DAFD",
+    "five": "A0B286D0-A9CC-471E-8206-076227B8D787",
+    "nacht-der-untoten": "ADF69CD6-5030-41E5-A00F-6AF346D252AA",
+    "kino-der-toten": "CA009053-0606-423E-90AA-5C9BFE3F8006",
+    "der-riese": "D1AA5CDC-C63E-4EF9-8B0C-8DB64615A065"
+]
