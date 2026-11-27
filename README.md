@@ -28,6 +28,7 @@ This repository will not include copyrighted game code, maps, textures, audio, e
 - `ZombiesGameSession` connects round progression with spawn scheduling and exposes a compact session state for the game layer.
 - `EntityWorld` stores original 3D entity transforms and integrates simple linear velocity with bounded frame steps.
 - `ZombiesRuntime` connects spawn tickets to placeholder 3D entities and ties entity removal to round progress.
+- `WaypointNavigator` follows supplied XZ-plane waypoint routes; `ZombiesRuntime` can assign routes to active placeholder entities and update their positions and facing.
 - Its rules are original prototype logic with unit tests; they are not claimed to match BO1's proprietary implementation.
 - This work does not use an ISO, disc reader, or Xbox 360 emulator.
 
