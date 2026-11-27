@@ -25,9 +25,22 @@ struct ZombiesPlayableMatchView: View {
     @State private var weaponName = "PISTOLA"
     @State private var boxResult: String?
     @State private var boxMessage: String?
+    @State private var unlockedDoors: Set<String> = []
+    @State private var purchasedPerks: Set<String> = []
 
     private let roundLength = 6
     private let mysteryBoxCost = 950
+    private let doors: [(id: String, name: String, cost: Int, x: CGFloat)] = [
+        ("west", "PUERTA OESTE", 750, 0.36),
+        ("east", "PUERTA ESTE", 1000, 0.64)
+    ]
+    private let perks: [(id: String, name: String, cost: Int, symbol: String)] = [
+        ("jugger", "RESISTENCIA", 2500, "heart.fill"),
+        ("speed", "RECARGA", 2000, "bolt.fill"),
+        ("revive", "REANIMACIÓN", 1500, "cross.case.fill")
+    ]
+
+    private var maxHealth: Int { purchasedPerks.contains("jugger") ? 200 : 100 }
 
     private var boxPosition: CGPoint {
         switch map.id {
@@ -141,6 +154,45 @@ struct ZombiesPlayableMatchView: View {
                     .clipShape(RoundedRectangle(cornerRadius: 9))
                     .padding(.horizontal, 18)
                     .padding(.top, 18)
+
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            ForEach(doors, id: \.id) { door in
+                                Button {
+                                    buyDoor(door.id, cost: door.cost)
+                                } label: {
+                                    VStack(spacing: 3) {
+                                        Image(systemName: unlockedDoors.contains(door.id) ? "door.left.hand.open" : "door.left.hand.closed")
+                                        Text(unlockedDoors.contains(door.id) ? "ABIERTA" : "\(door.cost) PTS")
+                                            .font(.system(size: 8, weight: .black, design: .monospaced))
+                                        Text(door.name).font(.system(size: 7, weight: .bold, design: .monospaced))
+                                    }
+                                    .foregroundStyle(unlockedDoors.contains(door.id) ? .green : .white)
+                                    .padding(9).background(Color.black.opacity(0.72))
+                                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                                }
+                                .disabled(unlockedDoors.contains(door.id))
+                            }
+                            ForEach(perks, id: \.id) { perk in
+                                Button {
+                                    buyPerk(perk.id, cost: perk.cost)
+                                } label: {
+                                    VStack(spacing: 3) {
+                                        Image(systemName: perk.symbol)
+                                        Text(purchasedPerks.contains(perk.id) ? "COMPRADO" : "\(perk.cost) PTS")
+                                            .font(.system(size: 8, weight: .black, design: .monospaced))
+                                        Text(perk.name).font(.system(size: 7, weight: .bold, design: .monospaced))
+                                    }
+                                    .foregroundStyle(purchasedPerks.contains(perk.id) ? .green : accentColor)
+                                    .padding(9).background(Color.black.opacity(0.72))
+                                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                                }
+                                .disabled(purchasedPerks.contains(perk.id))
+                            }
+                        }
+                        .padding(.horizontal, 18)
+                    }
+                    .padding(.top, 10)
 
                     Spacer()
 
@@ -320,6 +372,26 @@ struct ZombiesPlayableMatchView: View {
                          with: .color(index.isMultiple(of: 2) ? accentColor.opacity(0.7) : .white.opacity(0.25)))
         }
 
+        // Puertas comprables del escenario.
+        for door in doors {
+            let centerX = door.x * size.width
+            let rect = CGRect(x: centerX - 7, y: size.height * 0.385,
+                              width: 14, height: size.height * 0.09)
+            let isOpen = unlockedDoors.contains(door.id)
+            context.fill(Path(roundedRect: rect, cornerRadius: 3),
+                         with: .color(isOpen ? .green.opacity(0.20) : .brown.opacity(0.95)))
+            context.stroke(Path(roundedRect: rect, cornerRadius: 3),
+                           with: .color(isOpen ? .green : .orange), lineWidth: 2)
+            if !isOpen {
+                var bars = Path()
+                for offset in [-4.0, 0.0, 4.0] {
+                    bars.move(to: CGPoint(x: centerX + offset, y: rect.minY + 3))
+                    bars.addLine(to: CGPoint(x: centerX + offset, y: rect.maxY - 3))
+                }
+                context.stroke(bars, with: .color(.black.opacity(0.8)), lineWidth: 2)
+            }
+        }
+
         // Caja misteriosa original: su posición cambia según el mapa seleccionado.
         let boxCenter = CGPoint(x: boxPosition.x * size.width, y: boxPosition.y * size.height)
         let boxRect = CGRect(x: boxCenter.x - 20, y: boxCenter.y - 13, width: 40, height: 26)
@@ -403,8 +475,19 @@ struct ZombiesPlayableMatchView: View {
 
         let arena = CGRect(x: 0.08, y: 0.17, width: 0.84, height: 0.54)
         let dt = CGFloat(delta)
-        player.x = min(max(player.x + moveInput.dx * dt * 0.42, arena.minX + 0.025), arena.maxX - 0.025)
-        player.y = min(max(player.y + moveInput.dy * dt * 0.42, arena.minY + 0.025), arena.maxY - 0.025)
+        let previousPlayer = player
+        var nextPlayer = CGPoint(
+            x: min(max(player.x + moveInput.dx * dt * 0.42, arena.minX + 0.025), arena.maxX - 0.025),
+            y: min(max(player.y + moveInput.dy * dt * 0.42, arena.minY + 0.025), arena.maxY - 0.025)
+        )
+        for door in doors where !unlockedDoors.contains(door.id) {
+            let crossed = (previousPlayer.x < door.x && nextPlayer.x >= door.x) ||
+                          (previousPlayer.x > door.x && nextPlayer.x <= door.x)
+            if crossed && abs(nextPlayer.y - 0.43) < 0.075 {
+                nextPlayer.x = previousPlayer.x
+            }
+        }
+        player = nextPlayer
 
         spawnClock += delta
         if spawnClock >= max(0.8, 2.8 - Double(round) * 0.12), enemies.count < 12 {
@@ -425,13 +508,14 @@ struct ZombiesPlayableMatchView: View {
             let dx = player.x - enemies[index].x
             let dy = player.y - enemies[index].y
             let distance = max(0.001, sqrt(dx * dx + dy * dy))
-            let speed = CGFloat(0.075 + Double(round) * 0.003)
+            let speedBoost: CGFloat = purchasedPerks.contains("speed") ? 1.35 : 1.0
+            let speed = CGFloat(0.075 + Double(round) * 0.003) * speedBoost
             enemies[index].x += dx / distance * dt * speed
             enemies[index].y += dy / distance * dt * speed
         }
 
         damageClock += delta
-        if enemies.contains(where: { hypot($0.x - player.x, $0.y - player.y) < 0.045 }), damageClock >= 0.55 {
+        if enemies.contains(where: { hypot($0.x - player.x, $0.y - player.y) < 0.045 }), damageClock >= (purchasedPerks.contains("revive") ? 0.8 : 0.55) {
             health = max(0, health - 10)
             damageClock = 0
             sounds.play(.hit)
@@ -443,7 +527,8 @@ struct ZombiesPlayableMatchView: View {
 
         if isFiring {
             fireClock += delta
-            if fireClock >= 0.24 {
+            let fireInterval = purchasedPerks.contains("speed") ? 0.16 : 0.24
+            if fireClock >= fireInterval {
                 fireClock = 0
                 sounds.play(.shot)
                 if let nearest = enemies.indices.min(by: {
@@ -464,6 +549,30 @@ struct ZombiesPlayableMatchView: View {
         } else {
             fireClock = 0
         }
+    }
+
+    private func buyDoor(_ id: String, cost: Int) {
+        guard !unlockedDoors.contains(id) else { return }
+        guard points >= cost else {
+            boxMessage = "TE FALTAN PUNTOS PARA LA PUERTA"
+            return
+        }
+        points -= cost
+        unlockedDoors.insert(id)
+        sounds.play(.roundUp)
+    }
+
+    private func buyPerk(_ id: String, cost: Int) {
+        guard !purchasedPerks.contains(id) else { return }
+        guard points >= cost else {
+            boxMessage = "NO TIENES PUNTOS SUFICIENTES"
+            return
+        }
+        points -= cost
+        purchasedPerks.insert(id)
+        if id == "jugger" { health = min(maxHealth, health + 100) }
+        if id == "revive" { health = min(maxHealth, health + 50) }
+        sounds.play(.roundUp)
     }
 
     private func useMysteryBox() {
@@ -491,6 +600,8 @@ struct ZombiesPlayableMatchView: View {
         enemies = []
         bullets = []
         health = 100
+        unlockedDoors = []
+        purchasedPerks = []
         points = 0
         round = 1
         killsThisRound = 0
