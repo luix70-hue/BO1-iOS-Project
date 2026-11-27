@@ -35,7 +35,9 @@ final class EntityWorldTests: XCTestCase {
         XCTAssertEqual(world.entity(id: entity.id)?.position, .zero)
 
         world.update(deltaTime: 1)
-        XCTAssertEqual(world.entity(id: entity.id)?.position.x, 1, accuracy: 0.0001)
+        let actualX = world.entity(id: entity.id)?.position.x
+        XCTAssertNotNil(actualX)
+        XCTAssertEqual(actualX!, Float(1), accuracy: Float(0.0001))
     }
 
     func testUpdateAndRemoveEntity() {
@@ -54,7 +56,7 @@ final class EntityWorldTests: XCTestCase {
         var world = EntityWorld()
         _ = world.create()
         _ = world.create()
-        XCTAssertEqual(world.allEntities.map(\.id), [1, 2])
+        XCTAssertEqual(world.allEntities.map(\\.id), [1, 2])
     }
 
     func testRemoveAllCanResetIDSequence() {
