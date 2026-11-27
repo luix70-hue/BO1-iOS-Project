@@ -8,7 +8,8 @@ final class WaypointNavigatorTests: XCTestCase {
             movementSpeed: 2
         )
 
-        let position = navigator.update(position: .zero, deltaTime: 0.5)
+        let halfway = navigator.update(position: .zero, deltaTime: 0.25)
+        let position = navigator.update(position: halfway, deltaTime: 0.25)
         XCTAssertEqual(position.x, 1, accuracy: 0.0001)
         XCTAssertEqual(position.z, 0, accuracy: 0.0001)
         XCTAssertFalse(navigator.isComplete)
@@ -23,12 +24,17 @@ final class WaypointNavigatorTests: XCTestCase {
             movementSpeed: 2
         )
 
-        let position = navigator.update(position: .zero, deltaTime: 0.75)
+        let firstStep = navigator.update(position: .zero, deltaTime: 0.25)
+        let position = navigator.update(position: firstStep, deltaTime: 0.25)
         XCTAssertEqual(position.x, 1, accuracy: 0.0001)
-        XCTAssertEqual(position.z, 0.5, accuracy: 0.0001)
+        XCTAssertEqual(position.z, 0, accuracy: 0.0001)
         XCTAssertFalse(navigator.isComplete)
 
-        let end = navigator.update(position: position, deltaTime: 0.5)
+        let halfway = navigator.update(position: position, deltaTime: 0.25)
+        XCTAssertEqual(halfway.x, 1, accuracy: 0.0001)
+        XCTAssertEqual(halfway.z, 0.5, accuracy: 0.0001)
+
+        let end = navigator.update(position: halfway, deltaTime: 0.25)
         XCTAssertEqual(end.x, 1, accuracy: 0.0001)
         XCTAssertEqual(end.z, 1, accuracy: 0.0001)
         XCTAssertTrue(navigator.isComplete)
