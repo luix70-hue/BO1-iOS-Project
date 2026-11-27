@@ -1,5 +1,6 @@
 import SwiftUI
 import BO1Core
+import AVFoundation
 
 /// Original top-down survival prototype for the first playable match.
 /// This is not a recreation of Call of Duty assets or gameplay code.
@@ -15,6 +16,7 @@ struct ZombiesPlayableMatchView: View {
     @State private var round = 1
     @State private var killsThisRound = 0
     @State private var isFiring = false
+    @State private var sounds = GameSoundPlayer()
     @State private var gameOver = false
     @State private var lastTick = Date()
     @State private var spawnClock: TimeInterval = 0
@@ -326,6 +328,7 @@ struct ZombiesPlayableMatchView: View {
             default: point = CGPoint(x: 0.91, y: CGFloat.random(in: 0.20...0.68))
             }
             enemies.append(point)
+            sounds.play(.enemySpawn)
         }
 
         for index in enemies.indices {
@@ -341,23 +344,31 @@ struct ZombiesPlayableMatchView: View {
         if enemies.contains(where: { hypot($0.x - player.x, $0.y - player.y) < 0.045 }), damageClock >= 0.55 {
             health = max(0, health - 10)
             damageClock = 0
-            if health == 0 { gameOver = true }
+            sounds.play(.hit)
+            if health == 0 {
+                gameOver = true
+                sounds.play(.gameOver)
+            }
         }
 
         if isFiring {
             fireClock += delta
-            if fireClock >= 0.24, let nearest = enemies.indices.min(by: {
-                hypot(enemies[$0].x - player.x, enemies[$0].y - player.y) <
-                hypot(enemies[$1].x - player.x, enemies[$1].y - player.y)
-            }), hypot(enemies[nearest].x - player.x, enemies[nearest].y - player.y) < 0.42 {
-                enemies.remove(at: nearest)
-                points += 100
-                killsThisRound += 1
+            if fireClock >= 0.24 {
                 fireClock = 0
-                if killsThisRound >= roundLength + (round - 1) * 2 {
-                    round += 1
-                    killsThisRound = 0
-                    health = min(100, health + 10)
+                sounds.play(.shot)
+                if let nearest = enemies.indices.min(by: {
+                    hypot(enemies[$0].x - player.x, enemies[$0].y - player.y) <
+                    hypot(enemies[$1].x - player.x, enemies[$1].y - player.y)
+                }), hypot(enemies[nearest].x - player.x, enemies[nearest].y - player.y) < 0.42 {
+                    enemies.remove(at: nearest)
+                    points += 100
+                    killsThisRound += 1
+                    if killsThisRound >= roundLength + (round - 1) * 2 {
+                        round += 1
+                        killsThisRound = 0
+                        health = min(100, health + 10)
+                        sounds.play(.roundUp)
+                    }
                 }
             }
         } else {
