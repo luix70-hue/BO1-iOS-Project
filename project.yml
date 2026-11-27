@@ -1,0 +1,30 @@
+name: BO1NativeResearch
+options:
+  deploymentTarget:
+    iOS: "16.0"
+  bundleIdPrefix: com.luix70
+packages:
+  BO1NativeResearch:
+    path: .
+targets:
+  BO1NativeResearch:
+    type: application
+    platform: iOS
+    sources:
+      - path: iOSApp
+        excludes:
+          - Resources/**
+          - Shaders/**
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.luix70.bo1native
+        PRODUCT_NAME: BO1 Native Research
+        SWIFT_VERSION: "5.9"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIStatusBarHidden: YES
+        GENERATE_INFOPLIST_FILE: YES
+    dependencies:
+      - package: BO1NativeResearch
+        product: BO1Core
