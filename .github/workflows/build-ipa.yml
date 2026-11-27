@@ -45,7 +45,7 @@ jobs:
 
       - name: Package unsigned IPA
         run: |
-          APP_PATH="build/DerivedData/Build/Products/Release-iphoneos/BO1NativeResearch.app"
+          APP_PATH="build/DerivedData/Build/Products/Release-iphoneos/BO1 Native Research.app"
           test -d "$APP_PATH"
           mkdir -p build/ipa/Payload
           cp -R "$APP_PATH" build/ipa/Payload/
