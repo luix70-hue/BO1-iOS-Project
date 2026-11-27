@@ -45,9 +45,15 @@ struct MetalMeshTestView: UIViewRepresentable {
         var renderer: MetalMeshRenderer?
 
         @objc func handlePan(_ recognizer: UIPanGestureRecognizer) {
-            let translation = recognizer.translation(in: recognizer.view)
-            renderer?.rotateCamera(deltaX: Float(translation.x), deltaY: Float(translation.y))
-            recognizer.setTranslation(.zero, in: recognizer.view)
+            guard let view = recognizer.view else { return }
+            let translation = recognizer.translation(in: view)
+            let touch = recognizer.location(in: view)
+            if touch.x < view.bounds.midX {
+                renderer?.movePlayer(deltaX: Float(translation.x), deltaY: Float(translation.y))
+            } else {
+                renderer?.rotateCamera(deltaX: Float(translation.x), deltaY: Float(translation.y))
+            }
+            recognizer.setTranslation(.zero, in: view)
         }
     }
 }
