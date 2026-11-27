@@ -29,7 +29,7 @@ struct LowPolyMap3DView: View {
                         Text(map.displayName.uppercased())
                             .font(.system(size: 13, weight: .black, design: .rounded))
                             .lineLimit(1)
-                        Text("ESCENARIO 3D · LOW POLY")
+                        Text("ENTORNO 3D · ZONAS CONECTADAS")
                             .font(.system(size: 9, weight: .bold, design: .monospaced))
                             .foregroundStyle(.orange)
                     }
@@ -69,20 +69,9 @@ enum LowPolyMapScene {
         scene.fogEndDistance = 55
         let root = scene.rootNode
 
-        addBox(root, "ground", SCNVector3(0, -0.3, 0), SCNVector3(34, 0.6, 38), theme.floor)
-        addBox(root, "rearBoundary", SCNVector3(0, 3.5, -18), SCNVector3(34, 7, 0.7), theme.wall)
-        addBox(root, "leftBoundary", SCNVector3(-17, 3.5, 0), SCNVector3(0.7, 7, 38), theme.wall)
-        addBox(root, "rightBoundary", SCNVector3(17, 3.5, 0), SCNVector3(0.7, 7, 38), theme.wall)
-
-        // Modular low-poly structures and walkable-looking lanes.
-        for i in 0..<6 {
-            let x = Float(i % 3 - 1) * 9
-            let z = Float(i / 3) * -8 - 1
-            addBox(root, "cover_\(i)", SCNVector3(x, 1.15, z),
-                   SCNVector3(4.2, 2.3, 3.2), i.isMultiple(of: 2) ? theme.wall : theme.accent)
-            addBox(root, "trim_\(i)", SCNVector3(x, 2.35, z),
-                   SCNVector3(4.35, 0.18, 3.35), theme.accent)
-        }
+        // A broad 3x3 network of original rooms linked by corridors.
+        // This replaces the former 34x38 boxed arena with a multi-zone level.
+        addConnectedWorld(root, theme: theme)
 
         // Map-specific silhouettes, kept deliberately inexpensive.
         switch mapID {
@@ -126,9 +115,8 @@ enum LowPolyMapScene {
             addBox(root, "centralRuins", SCNVector3(0, 2, -13), SCNVector3(11, 4, 4), theme.accent)
         }
 
-        // ULTRA detail pass shared by every map: tiled floors, layered trim,
-        // architectural ribs, framed openings, props and map-specific dressing.
-        addUltraDetail(root, mapID: mapID, theme: theme)
+        // Shared architectural finish for the connected multi-room layout.
+        addWorldDetail(root, theme: theme)
 
         // Simple perimeter lights; no expensive dynamic shadows on this tier.
         for x: Float in [-13, -7, 7, 13] {
@@ -173,6 +161,152 @@ enum LowPolyMapScene {
         cameraNode.eulerAngles = SCNVector3(-0.16, 0, 0)
         root.addChildNode(cameraNode)
         return scene
+    }
+
+    private static func addConnectedWorld(_ root: SCNNode, theme: Theme) {
+        let centersX: [Float] = [-22, 0, 22]
+        let centersZ: [Float] = [-30, -8, 14]
+        let half: Float = 9
+        let wallY: Float = 4
+        let wallHeight: Float = 8
+        let thickness: Float = 0.7
+        let openingHalf: Float = 2.35
+
+        for row in 0..<3 {
+            for column in 0..<3 {
+                let x = centersX[column]
+                let z = centersZ[row]
+                addBox(root, "zoneFloor_\(row)_\(column)",
+                       SCNVector3(x, -0.3, z), SCNVector3(18, 0.6, 18), theme.floor)
+
+                // North/south walls; inner edges have wide door openings.
+                let hasNorth = row > 0
+                let hasSouth = row < 2
+                for (side, open) in [(-1.0 as Float, hasNorth), (1.0 as Float, hasSouth)] {
+                    let wallZ = z + side * (half + thickness / 2)
+                    if open {
+                        let segment = (18 - 2 * openingHalf) / 2
+                        addBox(root, "roomWall_\(row)_\(column)_z_\(side)_a",
+                               SCNVector3(x - (openingHalf + segment / 2), wallY, wallZ),
+                               SCNVector3(segment, wallHeight, thickness), theme.wall)
+                        addBox(root, "roomWall_\(row)_\(column)_z_\(side)_b",
+                               SCNVector3(x + (openingHalf + segment / 2), wallY, wallZ),
+                               SCNVector3(segment, wallHeight, thickness), theme.wall)
+                        addDoorFrame(root, center: SCNVector3(x, 0, wallZ), horizontal: true, theme: theme)
+                    } else {
+                        addBox(root, "roomWall_\(row)_\(column)_z_\(side)",
+                               SCNVector3(x, wallY, wallZ), SCNVector3(18, wallHeight, thickness), theme.wall)
+                    }
+                }
+
+                // West/east walls; openings connect the neighboring rooms.
+                let hasWest = column > 0
+                let hasEast = column < 2
+                for (side, open) in [(-1.0 as Float, hasWest), (1.0 as Float, hasEast)] {
+                    let wallX = x + side * (half + thickness / 2)
+                    if open {
+                        let segment = (18 - 2 * openingHalf) / 2
+                        addBox(root, "roomWall_\(row)_\(column)_x_\(side)_a",
+                               SCNVector3(wallX, wallY, z - (openingHalf + segment / 2)),
+                               SCNVector3(thickness, wallHeight, segment), theme.wall)
+                        addBox(root, "roomWall_\(row)_\(column)_x_\(side)_b",
+                               SCNVector3(wallX, wallY, z + (openingHalf + segment / 2)),
+                               SCNVector3(thickness, wallHeight, segment), theme.wall)
+                        addDoorFrame(root, center: SCNVector3(wallX, 0, z), horizontal: false, theme: theme)
+                    } else {
+                        addBox(root, "roomWall_\(row)_\(column)_x_\(side)",
+                               SCNVector3(wallX, wallY, z), SCNVector3(thickness, wallHeight, 18), theme.wall)
+                    }
+                }
+
+                // Cornice and structural ribs make each chamber read as a space.
+                addBox(root, "zoneCornice_\(row)_\(column)",
+                       SCNVector3(x, 7.75, z - half + 0.3), SCNVector3(17.5, 0.25, 0.35), theme.accent)
+                for cornerX: Float in [-1, 1] {
+                    for cornerZ: Float in [-1, 1] {
+                        addBox(root, "zonePillar_\(row)_\(column)_\(cornerX)_\(cornerZ)",
+                               SCNVector3(x + cornerX * 8.25, 3.8, z + cornerZ * 8.25),
+                               SCNVector3(0.7, 7.6, 0.7), theme.accent)
+                    }
+                }
+            }
+        }
+
+        // Broad walkable connectors between all adjacent chambers.
+        for z in centersZ {
+            for x: Float in [-11] {
+                addBox(root, "eastWestConnector_\(z)", SCNVector3(x, -0.29, z),
+                       SCNVector3(4.8, 0.58, 4.7), theme.floor)
+            }
+            for x: Float in [11] {
+                addBox(root, "eastWestConnector2_\(z)", SCNVector3(x, -0.29, z),
+                       SCNVector3(4.8, 0.58, 4.7), theme.floor)
+            }
+        }
+        for x in centersX {
+            addBox(root, "northSouthConnector_\(x)_a", SCNVector3(x, -0.29, -19),
+                   SCNVector3(4.7, 0.58, 4.8), theme.floor)
+            addBox(root, "northSouthConnector_\(x)_b", SCNVector3(x, -0.29, 3),
+                   SCNVector3(4.7, 0.58, 4.8), theme.floor)
+        }
+
+        // A sealed outer shell keeps the level readable and prevents walking off.
+        addBox(root, "outerBoundaryNorth", SCNVector3(0, 4, -40),
+               SCNVector3(66, 8, 0.8), theme.wall)
+        addBox(root, "outerBoundarySouth", SCNVector3(0, 4, 24),
+               SCNVector3(66, 8, 0.8), theme.wall)
+        addBox(root, "outerBoundaryWest", SCNVector3(-33, 4, -8),
+               SCNVector3(0.8, 8, 64), theme.wall)
+        addBox(root, "outerBoundaryEast", SCNVector3(33, 4, -8),
+               SCNVector3(0.8, 8, 64), theme.wall)
+    }
+
+    private static func addDoorFrame(_ root: SCNNode, center: SCNVector3,
+                                     horizontal: Bool, theme: Theme) {
+        let postSize = horizontal ? SCNVector3(0.32, 4.6, 0.42) : SCNVector3(0.42, 4.6, 0.32)
+        for side: Float in [-1, 1] {
+            let offset = horizontal ? SCNVector3(side * 2.45, 2.3, 0) : SCNVector3(0, 2.3, side * 2.45)
+            addBox(root, "doorJamb_\(center.x)_\(center.z)_\(side)", SCNVector3(center.x + offset.x, center.y + offset.y, center.z + offset.z), postSize, theme.accent)
+        }
+        let lintelSize = horizontal ? SCNVector3(5.2, 0.35, 0.55) : SCNVector3(0.55, 0.35, 5.2)
+        addBox(root, "doorLintel_\(center.x)_\(center.z)", SCNVector3(center.x, center.y + 4.65, center.z), lintelSize, theme.accent)
+    }
+
+    private static func addWorldDetail(_ root: SCNNode, theme: Theme) {
+        let dark = UIColor(white: 0.055, alpha: 1)
+        let metal = UIColor(red: 0.58, green: 0.43, blue: 0.25, alpha: 1)
+        for row in 0..<3 {
+            for column in 0..<3 {
+                let x = Float(column - 1) * 22
+                let z = Float(row) * 22 - 30
+                // Floor panel seams and low cover props, distributed per room.
+                for index in -2...2 {
+                    addBox(root, "floorSeamX_\(row)_\(column)_\(index)",
+                           SCNVector3(x + Float(index) * 3.0, 0.012, z),
+                           SCNVector3(0.045, 0.025, 17), dark)
+                }
+                for side: Float in [-1, 1] {
+                    addBox(root, "wallTrim_\(row)_\(column)_\(side)",
+                           SCNVector3(x + side * 8.45, 6.9, z),
+                           SCNVector3(0.12, 0.18, 16.5), metal)
+                }
+                addBox(root, "roomCrate_\(row)_\(column)",
+                       SCNVector3(x + (column.isMultiple(of: 2) ? -5 : 5), 0.8, z + 4),
+                       SCNVector3(2.4, 1.6, 2.0), theme.wall)
+                let fixture = SCNNode(geometry: SCNBox(width: 2.2, height: 0.12, length: 0.45, chamferRadius: 0.06))
+                fixture.name = "roomFixture_\(row)_\(column)"
+                fixture.position = SCNVector3(x, 7.35, z)
+                fixture.geometry?.firstMaterial = material(theme.accent, emissive: true)
+                root.addChildNode(fixture)
+            }
+        }
+        for node in root.childNodes where node.geometry != nil {
+            for surface in node.geometry?.materials ?? [] {
+                surface.lightingModel = .physicallyBased
+                surface.roughness.contents = 0.74
+                surface.metalness.contents = 0.10
+            }
+        }
     }
 
     private static func addUltraDetail(_ root: SCNNode, mapID: String, theme: Theme) {
