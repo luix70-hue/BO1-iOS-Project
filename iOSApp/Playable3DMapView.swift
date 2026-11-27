@@ -170,8 +170,11 @@ struct Playable3DMapView: View {
 
     private func movePlayer(dx: Float, dz: Float) {
         guard !gameOver, let camera = playerCamera() else { return }
-        let x = min(max(camera.position.x + dx * 1.35, -13), 13)
-        let z = min(max(camera.position.z + dz * 1.35, -1), 17)
+        let isKino = map.id == "kino-der-toten"
+        let nextX = camera.position.x + dx * 1.35
+        let nextZ = camera.position.z + dz * 1.35
+        let x = min(max(nextX, isKino ? -9.7 : -30.5), isKino ? 9.7 : 30.5)
+        let z = min(max(nextZ, isKino ? -14.0 : -38.0), isKino ? 13.8 : 22.0)
         camera.position = SCNVector3(x, camera.position.y, z)
     }
 
@@ -203,8 +206,9 @@ struct Playable3DMapView: View {
             zombie.addChildNode(eye)
         }
 
-        let x = Float.random(in: -10...10)
-        let z = Float.random(in: -14 ... -7)
+        let isKino = map.id == "kino-der-toten"
+        let x = Float.random(in: isKino ? -8...8 : -28...28)
+        let z = Float.random(in: isKino ? -13 ... -7 : -36 ... 19)
         zombie.position = SCNVector3(x, 0, z)
         scene.rootNode.addChildNode(zombie)
         zombies.append(zombie)
