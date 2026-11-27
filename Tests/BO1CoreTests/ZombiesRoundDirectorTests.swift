@@ -66,6 +66,7 @@ final class ZombiesRoundDirectorTests: XCTestCase {
     func testCannotRegisterDefeatOutsideActiveRound() {
         var director = ZombiesRoundDirector()
         XCTAssertFalse(director.registerTargetDefeated())
-        XCTAssertNil(director.startNextRound()?.isActive == true ? nil : nil)
+        XCTAssertEqual(director.state.roundNumber, 0)
+        XCTAssertFalse(director.state.isActive)
     }
 }
