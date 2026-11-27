@@ -28,6 +28,9 @@ struct MetalMeshTestView: UIViewRepresentable {
         if let renderer = MetalMeshRenderer(view: view) {
             context.coordinator.renderer = renderer
             view.delegate = renderer
+            let pan = UIPanGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.handlePan(_:)))
+            pan.maximumNumberOfTouches = 1
+            view.addGestureRecognizer(pan)
         } else {
             print("Metal is unavailable or the 3D mesh pipeline could not be created.")
         }
@@ -37,8 +40,14 @@ struct MetalMeshTestView: UIViewRepresentable {
 
     func updateUIView(_ uiView: MTKView, context: Context) {}
 
-    final class Coordinator {
+    final class Coordinator: NSObject {
         // Keep the renderer alive for as long as the MTKView uses it.
         var renderer: MetalMeshRenderer?
+
+        @objc func handlePan(_ recognizer: UIPanGestureRecognizer) {
+            let translation = recognizer.translation(in: recognizer.view)
+            renderer?.rotateCamera(deltaX: Float(translation.x), deltaY: Float(translation.y))
+            recognizer.setTranslation(.zero, in: recognizer.view)
+        }
     }
 }
