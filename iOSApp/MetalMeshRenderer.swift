@@ -17,14 +17,16 @@ final class MetalMeshRenderer: NSObject, MTKViewDelegate {
     private let vertexBuffer: MTLBuffer
     private let indexBuffer: MTLBuffer
     private let indexCount: Int
-    private var startTime = CACurrentMediaTime()
-    private var camera = Camera3D(position: Vector3(x: 0, y: 0, z: 0))
+    private let collisionWorld: CollisionWorld
+    private var camera = Camera3D(position: Vector3(x: 0, y: 1.6, z: 4.5))
 
     init?(view: MTKView) {
         guard let device = view.device,
               let queue = device.makeCommandQueue() else { return nil }
 
-        let mesh = PrimitiveMeshes.unitCube
+        let level = PrototypeLevel()
+        let mesh = level.geometry
+        self.collisionWorld = level.collisionWorld
         let vertices = mesh.vertices.map {
             GPUVertex(
                 position: SIMD4($0.position.x, $0.position.y, $0.position.z, 1),
@@ -119,8 +121,16 @@ final class MetalMeshRenderer: NSObject, MTKViewDelegate {
         let right = deltaX * 0.008
         let cosine = cos(camera.yawRadians)
         let sine = sin(camera.yawRadians)
-        camera.position.x += right * cosine + forward * sine
-        camera.position.z += right * sine - forward * cosine
+        let proposed = Vector3(
+            x: camera.position.x + right * cosine + forward * sine,
+            y: camera.position.y,
+            z: camera.position.z + right * sine - forward * cosine
+        )
+        camera.position = collisionWorld.resolve(
+            from: camera.position,
+            proposed: proposed,
+            radius: 0.25
+        )
     }
 
     func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {}
@@ -131,14 +141,6 @@ final class MetalMeshRenderer: NSObject, MTKViewDelegate {
               let command = commandQueue.makeCommandBuffer(),
               let encoder = command.makeRenderCommandEncoder(descriptor: pass) else { return }
 
-        let elapsed = Float(CACurrentMediaTime() - startTime)
-        let rotation = simd_float4x4(
-            SIMD4(cos(elapsed * 0.55), 0, -sin(elapsed * 0.55), 0),
-            SIMD4(0, 1, 0, 0),
-            SIMD4(sin(elapsed * 0.55), 0, cos(elapsed * 0.55), 0),
-            SIMD4(0, 0, -2.5, 1)
-        )
-
         let aspect = Float(max(view.drawableSize.width, 1) / max(view.drawableSize.height, 1))
         let core = camera.viewProjectionMatrix(aspectRatio: aspect)
         // Convert the core's row-major matrix into Metal's column-major SIMD matrix.
@@ -148,7 +150,7 @@ final class MetalMeshRenderer: NSObject, MTKViewDelegate {
             SIMD4(core[0, 2], core[1, 2], core[2, 2], core[3, 2]),
             SIMD4(core[0, 3], core[1, 3], core[2, 3], core[3, 3])
         )
-        var uniforms = viewProjection * rotation
+        var uniforms = viewProjection
         encoder.setRenderPipelineState(pipelineState)
         encoder.setVertexBuffer(vertexBuffer, offset: 0, index: 0)
         encoder.setVertexBytes(&uniforms, length: MemoryLayout<simd_float4x4>.stride, index: 1)
