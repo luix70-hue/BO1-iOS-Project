@@ -21,6 +21,36 @@ struct NachtPlayableMatchView: View {
 
     private let roundLength = 6
 
+    private var accentColor: Color {
+        switch map.id {
+        case "kino-der-toten": return .orange
+        case "five": return .red
+        case "ascension": return .cyan
+        case "call-of-the-dead": return .teal
+        case "shangri-la": return .yellow
+        case "moon": return .indigo
+        case "verruckt": return .purple
+        case "shi-no-numa": return .green
+        case "der-riese": return .pink
+        default: return .orange
+        }
+    }
+
+    private var arenaColor: Color {
+        switch map.id {
+        case "kino-der-toten": return Color(red: 0.16, green: 0.12, blue: 0.10)
+        case "five": return Color(red: 0.12, green: 0.13, blue: 0.16)
+        case "ascension": return Color(red: 0.10, green: 0.15, blue: 0.17)
+        case "call-of-the-dead": return Color(red: 0.10, green: 0.16, blue: 0.17)
+        case "shangri-la": return Color(red: 0.17, green: 0.15, blue: 0.09)
+        case "moon": return Color(red: 0.10, green: 0.11, blue: 0.19)
+        case "verruckt": return Color(red: 0.15, green: 0.10, blue: 0.15)
+        case "shi-no-numa": return Color(red: 0.10, green: 0.16, blue: 0.12)
+        case "der-riese": return Color(red: 0.17, green: 0.10, blue: 0.10)
+        default: return Color(red: 0.13, green: 0.14, blue: 0.14)
+        }
+    }
+
     var body: some View {
         GeometryReader { geometry in
             ZStack {
@@ -41,13 +71,13 @@ struct NachtPlayableMatchView: View {
                             .font(.system(size: 11, weight: .black, design: .monospaced))
                             .foregroundStyle(.orange)
                         Spacer()
-                        Text("NACHT · PROTOTIPO")
+                        Text("\(map.displayName.uppercased()) · PROTOTIPO")
                             .font(.system(size: 11, weight: .black, design: .monospaced))
                             .foregroundStyle(.white)
                         Spacer()
                         Text("RONDA \(round)")
                             .font(.system(size: 13, weight: .black, design: .monospaced))
-                            .foregroundStyle(.orange)
+                            .foregroundStyle(accentColor)
                     }
                     .padding(.horizontal, 18)
                     .padding(.top, 12)
@@ -71,7 +101,7 @@ struct NachtPlayableMatchView: View {
                             ZStack {
                                 Circle().fill(.white.opacity(0.10))
                                 Circle().stroke(.white.opacity(0.35), lineWidth: 2)
-                                Circle().fill(.orange.opacity(0.85))
+                                Circle().fill(accentColor.opacity(0.85))
                                     .frame(width: 34, height: 34)
                                     .offset(x: moveInput.dx * 28, y: moveInput.dy * 28)
                             }
@@ -96,7 +126,7 @@ struct NachtPlayableMatchView: View {
                                 .font(.system(size: 9, weight: .bold, design: .monospaced))
                                 .foregroundStyle(.white.opacity(0.65))
                             Circle()
-                                .fill(isFiring ? Color.orange : Color.orange.opacity(0.72))
+                                .fill(isFiring ? accentColor : accentColor.opacity(0.72))
                                 .overlay(Circle().stroke(.white.opacity(0.7), lineWidth: 2))
                                 .overlay(Image(systemName: "scope").font(.system(size: 30, weight: .bold)).foregroundStyle(.black))
                                 .frame(width: 82, height: 82)
@@ -142,8 +172,9 @@ struct NachtPlayableMatchView: View {
     private func drawArena(in context: GraphicsContext, size: CGSize) {
         let arena = CGRect(x: size.width * 0.06, y: size.height * 0.15,
                            width: size.width * 0.88, height: size.height * 0.58)
-        context.fill(Path(arena), with: .color(Color(red: 0.13, green: 0.14, blue: 0.14)))
-        context.stroke(Path(arena), with: .color(.orange.opacity(0.8)), lineWidth: 3)
+        context.fill(Path(arena), with: .color(arenaColor))
+        context.fill(Path(arena), with: .color(arenaColor))
+        context.stroke(Path(arena), with: .color(accentColor.opacity(0.8)), lineWidth: 3)
 
         for index in 1..<8 {
             let x = arena.minX + arena.width * CGFloat(index) / 8
@@ -161,7 +192,7 @@ struct NachtPlayableMatchView: View {
         }
 
         let playerPoint = CGPoint(x: player.x * size.width, y: player.y * size.height)
-        context.fill(Path(ellipseIn: CGRect(x: playerPoint.x - 13, y: playerPoint.y - 13, width: 26, height: 26)), with: .color(.orange))
+        context.fill(Path(ellipseIn: CGRect(x: playerPoint.x - 13, y: playerPoint.y - 13, width: 26, height: 26)), with: .color(accentColor))
         context.fill(Path(ellipseIn: CGRect(x: playerPoint.x - 4, y: playerPoint.y - 4, width: 8, height: 8)), with: .color(.black))
 
         for enemy in enemies {
