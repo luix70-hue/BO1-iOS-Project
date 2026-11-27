@@ -174,36 +174,132 @@ struct ZombiesPlayableMatchView: View {
     private func drawArena(in context: GraphicsContext, size: CGSize) {
         let arena = CGRect(x: size.width * 0.06, y: size.height * 0.15,
                            width: size.width * 0.88, height: size.height * 0.58)
-        context.fill(Path(arena), with: .color(arenaColor))
-        context.stroke(Path(arena), with: .color(accentColor.opacity(0.8)), lineWidth: 3)
 
+        // Piso modular con variación sutil para dar profundidad sin usar recursos externos.
+        context.fill(Path(CGRect(origin: .zero, size: size)),
+                     with: .color(Color(red: 0.018, green: 0.024, blue: 0.032)))
+        context.fill(Path(arena), with: .color(arenaColor))
+
+        let tileW = arena.width / 8
+        let tileH = arena.height / 5
+        for row in 0..<5 {
+            for column in 0..<8 {
+                let tile = CGRect(x: arena.minX + CGFloat(column) * tileW + 1,
+                                  y: arena.minY + CGFloat(row) * tileH + 1,
+                                  width: tileW - 2, height: tileH - 2)
+                let shade = (row + column).isMultiple(of: 2) ? 0.035 : 0.012
+                context.fill(Path(tile), with: .color(.white.opacity(shade)))
+            }
+        }
+
+        // Líneas de juntas del suelo.
         for index in 1..<8 {
             let x = arena.minX + arena.width * CGFloat(index) / 8
             var line = Path()
             line.move(to: CGPoint(x: x, y: arena.minY))
             line.addLine(to: CGPoint(x: x, y: arena.maxY))
-            context.stroke(line, with: .color(.white.opacity(0.045)), lineWidth: 1)
+            context.stroke(line, with: .color(.black.opacity(0.20)), lineWidth: 1)
         }
         for index in 1..<5 {
             let y = arena.minY + arena.height * CGFloat(index) / 5
             var line = Path()
             line.move(to: CGPoint(x: arena.minX, y: y))
             line.addLine(to: CGPoint(x: arena.maxX, y: y))
-            context.stroke(line, with: .color(.white.opacity(0.045)), lineWidth: 1)
+            context.stroke(line, with: .color(.black.opacity(0.20)), lineWidth: 1)
         }
 
-        let playerPoint = CGPoint(x: player.x * size.width, y: player.y * size.height)
-        context.fill(Path(ellipseIn: CGRect(x: playerPoint.x - 13, y: playerPoint.y - 13, width: 26, height: 26)), with: .color(accentColor))
-        context.fill(Path(ellipseIn: CGRect(x: playerPoint.x - 4, y: playerPoint.y - 4, width: 8, height: 8)), with: .color(.black))
+        // Bordes gruesos y luminarias decorativas.
+        context.stroke(Path(arena), with: .color(.black.opacity(0.75)), lineWidth: 12)
+        context.stroke(Path(arena.insetBy(dx: 5, dy: 5)),
+                       with: .color(accentColor.opacity(0.8)), lineWidth: 2)
+        for index in 0..<4 {
+            let x = arena.minX + arena.width * (CGFloat(index) + 0.5) / 4
+            let lamp = CGRect(x: x - 5, y: arena.minY + 8, width: 10, height: 5)
+            context.fill(Path(roundedRect: lamp, cornerRadius: 2),
+                         with: .color(accentColor.opacity(0.85)))
+            let glow = CGRect(x: x - 20, y: arena.minY + 12, width: 40, height: 25)
+            context.fill(Path(ellipseIn: glow), with: .color(accentColor.opacity(0.07)))
+        }
 
+        // Coberturas y columnas originales del escenario de prueba.
+        let props: [CGRect] = [
+            CGRect(x: arena.minX + arena.width * 0.18, y: arena.minY + arena.height * 0.25, width: 34, height: 25),
+            CGRect(x: arena.minX + arena.width * 0.68, y: arena.minY + arena.height * 0.22, width: 42, height: 28),
+            CGRect(x: arena.minX + arena.width * 0.43, y: arena.minY + arena.height * 0.68, width: 38, height: 24),
+            CGRect(x: arena.minX + arena.width * 0.82, y: arena.minY + arena.height * 0.72, width: 25, height: 34)
+        ]
+        for (index, rect) in props.enumerated() {
+            let shadow = rect.offsetBy(dx: 3, dy: 5)
+            context.fill(Path(roundedRect: shadow, cornerRadius: 5),
+                         with: .color(.black.opacity(0.42)))
+            context.fill(Path(roundedRect: rect, cornerRadius: 5),
+                         with: .color(Color(red: 0.20, green: 0.22, blue: 0.23)))
+            context.stroke(Path(roundedRect: rect, cornerRadius: 5),
+                           with: .color(.white.opacity(0.18)), lineWidth: 1.5)
+            let stripe = CGRect(x: rect.minX + 5, y: rect.minY + 5,
+                                width: max(3, rect.width - 10), height: 3)
+            context.fill(Path(roundedRect: stripe, cornerRadius: 1),
+                         with: .color(index.isMultiple(of: 2) ? accentColor.opacity(0.7) : .white.opacity(0.25)))
+        }
+
+        // Enemigos con sombra, cuerpo, cabeza, extremidades y ojos.
         for enemy in enemies {
             let p = CGPoint(x: enemy.x * size.width, y: enemy.y * size.height)
-            context.fill(Path(ellipseIn: CGRect(x: p.x - 11, y: p.y - 11, width: 22, height: 22)), with: .color(.green))
-            context.fill(Path(ellipseIn: CGRect(x: p.x - 3, y: p.y - 3, width: 6, height: 6)), with: .color(.black))
+            let shadow = CGRect(x: p.x - 13, y: p.y + 5, width: 26, height: 10)
+            context.fill(Path(ellipseIn: shadow), with: .color(.black.opacity(0.42)))
+
+            var limbs = Path()
+            limbs.move(to: CGPoint(x: p.x - 5, y: p.y + 3))
+            limbs.addLine(to: CGPoint(x: p.x - 12, y: p.y + 11))
+            limbs.move(to: CGPoint(x: p.x + 5, y: p.y + 3))
+            limbs.addLine(to: CGPoint(x: p.x + 12, y: p.y + 11))
+            context.stroke(limbs, with: .color(Color(red: 0.30, green: 0.39, blue: 0.27)), lineWidth: 4)
+
+            let torso = CGRect(x: p.x - 9, y: p.y - 5, width: 18, height: 19)
+            context.fill(Path(ellipseIn: torso),
+                         with: .color(Color(red: 0.28, green: 0.43, blue: 0.25)))
+            context.stroke(Path(ellipseIn: torso), with: .color(.black.opacity(0.65)), lineWidth: 1.5)
+            let head = CGRect(x: p.x - 7, y: p.y - 13, width: 14, height: 14)
+            context.fill(Path(ellipseIn: head),
+                         with: .color(Color(red: 0.53, green: 0.57, blue: 0.39)))
+            context.fill(Path(ellipseIn: CGRect(x: p.x - 4, y: p.y - 7, width: 3, height: 2)),
+                         with: .color(.red))
+            context.fill(Path(ellipseIn: CGRect(x: p.x + 1, y: p.y - 7, width: 3, height: 2)),
+                         with: .color(.red))
         }
-        for bullet in bullets {
-            let p = CGPoint(x: bullet.x * size.width, y: bullet.y * size.height)
-            context.fill(Path(ellipseIn: CGRect(x: p.x - 4, y: p.y - 4, width: 8, height: 8)), with: .color(.yellow))
+
+        // Jugador con sombra, uniforme, contorno y dirección hacia el enemigo más cercano.
+        let playerPoint = CGPoint(x: player.x * size.width, y: player.y * size.height)
+        let shadow = CGRect(x: playerPoint.x - 16, y: playerPoint.y + 8, width: 32, height: 12)
+        context.fill(Path(ellipseIn: shadow), with: .color(.black.opacity(0.5)))
+
+        if let nearest = enemies.min(by: {
+            hypot($0.x - player.x, $0.y - player.y) < hypot($1.x - player.x, $1.y - player.y)
+        }) {
+            let target = CGPoint(x: nearest.x * size.width, y: nearest.y * size.height)
+            var aim = Path()
+            aim.move(to: playerPoint)
+            aim.addLine(to: target)
+            context.stroke(aim, with: .color(accentColor.opacity(0.22)), style: StrokeStyle(lineWidth: 2, dash: [5, 5]))
+        }
+
+        let body = CGRect(x: playerPoint.x - 11, y: playerPoint.y - 9, width: 22, height: 23)
+        context.fill(Path(ellipseIn: body), with: .color(accentColor))
+        context.stroke(Path(ellipseIn: body), with: .color(.white.opacity(0.9)), lineWidth: 2)
+        let head = CGRect(x: playerPoint.x - 7, y: playerPoint.y - 17, width: 14, height: 14)
+        context.fill(Path(ellipseIn: head), with: .color(Color(red: 0.88, green: 0.72, blue: 0.56)))
+        context.fill(Path(roundedRect: CGRect(x: playerPoint.x - 10, y: playerPoint.y - 18,
+                                              width: 20, height: 6), cornerRadius: 2),
+                     with: .color(Color(red: 0.12, green: 0.16, blue: 0.18)))
+        let weapon = CGRect(x: playerPoint.x + 7, y: playerPoint.y - 3, width: 15, height: 5)
+        context.fill(Path(roundedRect: weapon, cornerRadius: 2), with: .color(.gray))
+        context.fill(Path(ellipseIn: CGRect(x: playerPoint.x - 2, y: playerPoint.y - 2,
+                                            width: 4, height: 4)), with: .color(.white))
+
+        // Destellos de disparo visibles cuando se mantiene pulsado el botón.
+        if isFiring {
+            let flash = CGRect(x: playerPoint.x + 20, y: playerPoint.y - 7, width: 13, height: 13)
+            context.fill(Path(ellipseIn: flash), with: .color(.yellow.opacity(0.9)))
         }
     }
 
