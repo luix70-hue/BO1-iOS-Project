@@ -52,7 +52,7 @@ struct LowPolyMap3DView: View {
     }
 }
 
-private enum LowPolyMapScene {
+enum LowPolyMapScene {
     private struct Theme {
         let floor: UIColor
         let wall: UIColor
