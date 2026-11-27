@@ -149,7 +149,11 @@ enum LowPolyMapScene {
         let key = SCNNode()
         let light = SCNLight()
         light.type = .directional
-        light.intensity = 850
+        light.intensity = 950
+        light.castsShadow = true
+        light.shadowRadius = 4
+        light.shadowSampleCount = 4
+        light.shadowMapSize = CGSize(width: 1024, height: 1024)
         light.color = UIColor(white: 1, alpha: 1)
         key.light = light
         key.eulerAngles = SCNVector3(-Float.pi / 3, Float.pi / 4, 0)
@@ -157,6 +161,9 @@ enum LowPolyMapScene {
 
         let camera = SCNCamera()
         camera.fieldOfView = 68
+        camera.wantsHDR = true
+        camera.bloomIntensity = 0.14
+        camera.bloomThreshold = 1.25
         camera.zNear = 0.1
         camera.zFar = 90
         let cameraNode = SCNNode()
