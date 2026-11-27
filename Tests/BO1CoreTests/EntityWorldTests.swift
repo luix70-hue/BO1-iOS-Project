@@ -56,7 +56,7 @@ final class EntityWorldTests: XCTestCase {
         var world = EntityWorld()
         _ = world.create()
         _ = world.create()
-        XCTAssertEqual(world.allEntities.map(\\.id), [1, 2])
+        XCTAssertEqual(world.allEntities.map(\.id), [1, 2])
     }
 
     func testRemoveAllCanResetIDSequence() {
