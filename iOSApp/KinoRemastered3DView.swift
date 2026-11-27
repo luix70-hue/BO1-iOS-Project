@@ -58,7 +58,7 @@ struct KinoRemastered3DView: View {
     }
 }
 
-private enum KinoRemasteredScene {
+enum KinoRemasteredScene {
     static func make() -> SCNScene {
         let scene = SCNScene()
         scene.background.contents = UIColor(red: 0.018, green: 0.024, blue: 0.035, alpha: 1)
