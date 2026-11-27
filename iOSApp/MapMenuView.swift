@@ -78,7 +78,11 @@ struct MapMenuView: View {
         }
         .preferredColorScheme(.dark)
         .fullScreenCover(item: $selectedMap) { map in
-            ZombiesPlayableMatchView(map: map)
+            if map.id == "kino-der-toten" {
+                KinoRemastered3DView()
+            } else {
+                ZombiesPlayableMatchView(map: map)
+            }
         }
     }
 
