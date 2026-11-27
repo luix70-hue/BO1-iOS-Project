@@ -67,7 +67,7 @@ struct MapMenuView: View {
                         }
                     }
 
-                    Text("Nacht der Untoten ya tiene una primera partida prototipo. Los demás escenarios siguen pendientes.")
+                    Text("Los 10 mapas ya pueden abrir la partida de prueba. Cada uno conserva su selección y nombre; los escenarios 3D propios siguen en desarrollo.")
                         .font(.system(size: 11))
                         .foregroundStyle(.white.opacity(0.45))
                         .padding(.top, 4)
@@ -78,11 +78,7 @@ struct MapMenuView: View {
         }
         .preferredColorScheme(.dark)
         .fullScreenCover(item: $selectedMap) { map in
-            if map.id == "nacht-der-untoten" {
-                NachtPlayableMatchView()
-            } else {
-                MapLoadingScreen(map: map)
-            }
+            ZombiesPlayableMatchView(map: map)
         }
     }
 
