@@ -281,7 +281,7 @@ struct Playable3DMapView: View {
         if let camera = playerCamera() {
             camera.position = map.id == "kino-der-toten"
                 ? SCNVector3(0, 2.2, 12.5)
-                : SCNVector3(0, 2.4, 25)
+                : SCNVector3(0, 2.4, 14)
         }
         for _ in 0..<4 { spawnZombie() }
     }
