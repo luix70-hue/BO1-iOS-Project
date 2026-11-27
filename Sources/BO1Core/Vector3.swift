@@ -22,6 +22,18 @@ public struct Vector3: Equatable, Sendable {
         sqrt(lengthSquared)
     }
 
+    public func dot(_ other: Vector3) -> Float {
+        x * other.x + y * other.y + z * other.z
+    }
+
+    public func cross(_ other: Vector3) -> Vector3 {
+        Vector3(
+            x: y * other.z - z * other.y,
+            y: z * other.x - x * other.z,
+            z: x * other.y - y * other.x
+        )
+    }
+
     public func normalized() -> Vector3 {
         let magnitude = length
         guard magnitude > 0.0001 else { return .zero }
