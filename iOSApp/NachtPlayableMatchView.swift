@@ -175,7 +175,6 @@ struct ZombiesPlayableMatchView: View {
         let arena = CGRect(x: size.width * 0.06, y: size.height * 0.15,
                            width: size.width * 0.88, height: size.height * 0.58)
         context.fill(Path(arena), with: .color(arenaColor))
-        context.fill(Path(arena), with: .color(arenaColor))
         context.stroke(Path(arena), with: .color(accentColor.opacity(0.8)), lineWidth: 3)
 
         for index in 1..<8 {
