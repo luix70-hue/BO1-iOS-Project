@@ -5,8 +5,7 @@ import MetalKit
 struct BO1NativeApp: App {
     var body: some Scene {
         WindowGroup {
-            MetalMeshTestView()
-                .ignoresSafeArea()
+            MapMenuView()
         }
     }
 }
