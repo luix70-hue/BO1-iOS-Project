@@ -2,7 +2,8 @@ import SwiftUI
 
 /// Original top-down survival prototype for the first playable match.
 /// This is not a recreation of Call of Duty assets or gameplay code.
-struct NachtPlayableMatchView: View {
+struct ZombiesPlayableMatchView: View {
+    let map: ZombiesMapDefinition
     @Environment(\.dismiss) private var dismiss
     @State private var player = CGPoint(x: 0.5, y: 0.58)
     @State private var moveInput = CGVector.zero
