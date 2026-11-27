@@ -1,4 +1,5 @@
 import SwiftUI
+import BO1Core
 
 /// Original top-down survival prototype for the first playable match.
 /// This is not a recreation of Call of Duty assets or gameplay code.
