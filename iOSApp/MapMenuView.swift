@@ -81,7 +81,7 @@ struct MapMenuView: View {
             if map.id == "kino-der-toten" {
                 KinoRemastered3DView()
             } else {
-                ZombiesPlayableMatchView(map: map)
+                LowPolyMap3DView(map: map)
             }
         }
     }
