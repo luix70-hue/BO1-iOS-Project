@@ -5,7 +5,7 @@ import Combine
 import BO1Core
 
 /// Shared first-person 3D survival prototype for all ten map selections.
-/// Kino uses the detailed theater scene; the other maps use the lightweight low-poly scenes.
+/// Every map uses an ultra-detail original 3D environment; Kino gets the dedicated cinematic tier.
 struct Playable3DMapView: View {
     let map: ZombiesMapDefinition
     @Environment(\.dismiss) private var dismiss
@@ -53,7 +53,7 @@ struct Playable3DMapView: View {
                         Text(map.displayName.uppercased())
                             .font(.system(size: 13, weight: .black, design: .rounded))
                             .lineLimit(1)
-                        Text(map.id == "kino-der-toten" ? "3D REMASTER · ALTA CALIDAD" : "3D LOW POLY · OPTIMIZADO")
+                        Text(map.id == "kino-der-toten" ? "CINEMATIC 3D · NIVEL VISUAL BO2" : "ULTRA 3D · CALIDAD MÁXIMA")
                             .font(.system(size: 8, weight: .bold, design: .monospaced))
                             .foregroundStyle(.orange)
                     }
