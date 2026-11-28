@@ -17,6 +17,9 @@ targets:
       - path: iOSApp/Resources/LoadingScreens
         type: folder
         buildPhase: resources
+      - path: GameAssets
+        type: folder
+        buildPhase: resources
     settings:
       base:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
