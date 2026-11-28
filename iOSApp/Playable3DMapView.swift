@@ -296,27 +296,16 @@ struct Playable3DMapView: View {
 
         magazineAmmo -= 1
         let forward = camera.presentation.worldFront
-        let forwardLength = max(0.001, sqrt(forward.x * forward.x + forward.z * forward.z))
-        let directionX = forward.x / forwardLength
-        let directionZ = forward.z / forwardLength
-        let aimThreshold: Float = 0.90 // Approx. 26 degrees of aim assistance.
-
-        let target = zombies
-            .compactMap { zombie -> (node: SCNNode, alignment: Float, range: Float)? in
-                let dx = zombie.position.x - camera.position.x
-                let dz = zombie.position.z - camera.position.z
-                let range = sqrt(dx * dx + dz * dz)
-                guard range > 0.001, range <= 25 else { return nil }
-                let alignment = (dx * directionX + dz * directionZ) / range
-                guard alignment >= aimThreshold else { return nil }
-                return (zombie, alignment, range)
-            }
-            .max { lhs, rhs in
-                if abs(lhs.alignment - rhs.alignment) > 0.0001 {
-                    return lhs.alignment < rhs.alignment
-                }
-                return lhs.range > rhs.range
-            }?.node
+        let targetIndex = AimAssist.bestTargetIndex(
+            origin: Vector3(x: camera.position.x, y: camera.position.y, z: camera.position.z),
+            forward: Vector3(x: forward.x, y: forward.y, z: forward.z),
+            targets: zombies.map {
+                Vector3(x: $0.position.x, y: $0.position.y, z: $0.position.z)
+            },
+            maximumRange: 25,
+            minimumAlignment: 0.90
+        )
+        let target = targetIndex.map { zombies[$0] }
 
         guard let target else {
             status = "DISPARO SIN IMPACTO"
