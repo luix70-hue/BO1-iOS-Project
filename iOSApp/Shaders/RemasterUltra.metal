@@ -12,10 +12,10 @@ struct SceneUniforms {
     float4x4 model;
     float4x4 viewProjection;
     float4x4 lightViewProjection;
-    float3 cameraPosition; float fogDensity;
-    float3 lightDirection; float ambientIntensity;
-    float3 lightColor; float _pad0;
-    float3 fogColor; float _pad1;
+    float4 cameraFogDensity;
+    float4 lightDirectionAmbient;
+    float4 lightColor;
+    float4 fogColor;
 };
 struct Varyings {
     float4 position [[position]];
@@ -77,7 +77,7 @@ fragment half4 remasterFragment(
     half3 N = normalize(half3(in.tangent) * mapN.x +
                         half3(in.bitangent) * mapN.y +
                         half3(in.normal) * mapN.z);
-    half3 V = normalize(half3(u.cameraPosition - in.worldPosition));
+    half3 V = normalize(half3(u.cameraFogDensity.xyz - in.worldPosition));
     half3 L = normalize(half3(-u.lightDirection));
     half3 H = normalize(V + L);
     half specR = specularMap.sample(materialSampler, in.uv).r;
@@ -111,11 +111,11 @@ fragment half4 remasterFragment(
     }
     half3 R = reflect(-V, N);
     half3 ibl = environmentMap.sample(materialSampler, R, level(roughness*6.0h)).rgb;
-    half3 direct = (diffuse+specular) * half3(u.lightColor) * ndl * half(visibility);
-    half3 hemi = albedo * mix(0.12h, 0.32h, saturate(N.y*0.5h+0.5h)) * half(u.ambientIntensity);
+    half3 direct = (diffuse+specular) * half3(u.lightColor.xyz) * ndl * half(visibility);
+    half3 hemi = albedo * mix(0.12h, 0.32h, saturate(N.y*0.5h+0.5h)) * half(u.lightDirectionAmbient.w);
     half3 color = direct + hemi + ibl * F;
-    half fog = 1.0h - exp(-half(u.fogDensity) * half(distance(u.cameraPosition,in.worldPosition)));
-    color = mix(color, half3(u.fogColor), saturate(fog));
+    half fog = 1.0h - exp(-half(u.cameraFogDensity.w) * half(distance(u.cameraFogDensity.xyz,in.worldPosition)));
+    color = mix(color, half3(u.fogColor.xyz), saturate(fog));
     return half4(color, half(texel.a));
 }
 
