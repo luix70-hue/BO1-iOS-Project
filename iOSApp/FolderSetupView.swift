@@ -64,11 +64,14 @@ struct FolderSetupView: View {
                 }
 
                 if xbox360Manager.hasLinkedFolder {
-                    Text("Fastfiles en carpeta: " + (xbox360Manager.detectedFastFiles.isEmpty
-                        ? "ninguno"
-                        : xbox360Manager.detectedFastFiles.joined(separator: ", ")))
-                        .font(.system(size: 10, design: .monospaced))
-                        .foregroundStyle(.green)
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text("ARCHIVOS .FF: " + (xbox360Manager.detectedFastFiles.isEmpty ? "ninguno" : xbox360Manager.detectedFastFiles.joined(separator: ", ")))
+                        Text("PAQUETES .IPAK: " + (xbox360Manager.detectedIPAKFiles.isEmpty ? "ninguno" : xbox360Manager.detectedIPAKFiles.joined(separator: ", ")))
+                        Text("\(xbox360Manager.detectedAssetCount) archivos .ff/.ipak detectados en subcarpetas incluidas")
+                            .foregroundStyle(.white.opacity(0.55))
+                    }
+                    .font(.system(size: 10, design: .monospaced))
+                    .foregroundStyle(.green)
                 }
                 if let iso = xbox360Manager.isoInspection {
                     VStack(alignment: .leading, spacing: 4) {
