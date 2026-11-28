@@ -24,6 +24,6 @@ NightShiftImport/
 }
 ```
 
-Without a matching entry, imported models are arranged in a simple grid. Textures are associated by material name (for example, `brick` can match `brick_albedo.png`).
+Without a matching entry, imported models are arranged in a simple grid. Textures are associated by material name. Supported suffixes are `_albedo`, `_diffuse`, `_color`, `_basecolor`, `_base_color` (diffuse); `_normal` / `_normalmap`; `_roughness` / `_rough`; and `_metallic` / `_metalness` / `_metal`.
 
 Call of Duty `.ff` and `.ipak` files are only inventoried by the current app; this loader does not decode their proprietary contents.
