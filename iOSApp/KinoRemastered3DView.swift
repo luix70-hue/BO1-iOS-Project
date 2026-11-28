@@ -127,7 +127,7 @@ enum KinoRemasteredScene {
         for side: Float in [-1, 1] {
             for (index, z) in [-11.5, 11.5].enumerated() {
                 addBox(root, name: "auditoriumSideWall_\(side)_\(index)",
-                       position: SCNVector3(side * Float(10.8), 5, z),
+                       position: SCNVector3(side * Float(10.8), Float(5), z),
                        size: SCNVector3(0.5, 10, 7), color: UIColor(red: 0.20, green: 0.14, blue: 0.12, alpha: 1))
             }
             addBox(root, name: "sidePassageHeader_\(side)",
