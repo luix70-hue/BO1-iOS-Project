@@ -110,6 +110,47 @@ public enum Raycaster {
                                      direction: simd_normalize(direction))
     }
 
+    public static func targetsWithinRadius(center: SIMD3<Float>, radius: Float,
+                                             zombies: [ZombieRaycastTarget]) -> [UUID] {
+        let limit = max(0, radius)
+        return zombies.filter { target in
+            guard target.isActive else { return false }
+            let bodyCenter = (target.body.minimum + target.body.maximum) * 0.5
+            let nearestDistance = simd_distance(center, bodyCenter)
+            return nearestDistance <= limit + simd_distance(target.body.maximum, target.body.minimum) * 0.5
+                || simd_distance(center, target.head.center) <= limit + target.head.radius
+        }.sorted {
+            simd_distance(center, ($0.body.minimum + $0.body.maximum) * 0.5)
+                < simd_distance(center, ($1.body.minimum + $1.body.maximum) * 0.5)
+        }.map(\.id)
+    }
+
+    public static func targetsInShockwave(origin: SIMD3<Float>, direction: SIMD3<Float>,
+                                          range: Float, halfAngleDegrees: Float,
+                                          zombies: [ZombieRaycastTarget],
+                                          walls: [RaycastWall] = []) -> [UUID] {
+        guard simd_length_squared(direction) > 0.0001 else { return [] }
+        let forward = simd_normalize(direction)
+        let maxRange = max(0, range)
+        let cosineLimit = cos(min(89, max(0, halfAngleDegrees)) * Float.pi / 180)
+        return zombies.compactMap { target -> (UUID, Float)? in
+            guard target.isActive else { return nil }
+            let center = (target.body.minimum + target.body.maximum) * 0.5
+            let offset = center - origin
+            let distance = simd_length(offset)
+            guard distance > 0.001, distance <= maxRange else { return nil }
+            let directionToTarget = offset / distance
+            guard simd_dot(forward, directionToTarget) >= cosineLimit else { return nil }
+            if !walls.isEmpty {
+                guard let obstructionTest = cast(cameraPos: origin, cameraForward: directionToTarget,
+                                                 zombies: [target], walls: walls,
+                                                 maximumDistance: distance + 0.5),
+                      obstructionTest.zombieID == target.id else { return nil }
+            }
+            return (target.id, distance)
+        }.sorted { $0.1 < $1.1 }.map(\.0)
+    }
+
     private static func intersect(ray: Ray3D, sphere: SphereHitbox)
         -> (distance: Float, point: SIMD3<Float>, normal: SIMD3<Float>)? {
         let offset = ray.origin - sphere.center
