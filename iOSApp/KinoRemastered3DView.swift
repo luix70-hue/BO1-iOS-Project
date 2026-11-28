@@ -297,8 +297,9 @@ enum KinoRemasteredScene {
         spot.color = UIColor(red: 1, green: 0.58, blue: 0.32, alpha: 1)
         spot.intensity = 1050
         spot.castsShadow = true
-        spot.shadowRadius = 5
-        spot.shadowSampleCount = 8
+        spot.shadowRadius = 2.5
+        spot.shadowSampleCount = 16
+        spot.shadowMapSize = CGSize(width: 2048, height: 2048)
         spot.spotInnerAngle = 25
         spot.spotOuterAngle = 65
         spot.attenuationEndDistance = 24
