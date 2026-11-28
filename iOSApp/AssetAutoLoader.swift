@@ -53,7 +53,7 @@ final class AssetAutoLoader {
             let converted = try MTKMesh.newMeshes(asset: asset, device: device)
             guard !converted.0.isEmpty else { continue }
             result[url.deletingPathExtension().lastPathComponent] =
-                LoadedModel(meshes: converted.0, sourceMeshes: converted.1)
+                LoadedModel(meshes: converted.metalKitMeshes, sourceMeshes: converted.modelIOMeshes)
         }
         return result
     }
