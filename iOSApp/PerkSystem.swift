@@ -10,9 +10,6 @@ public struct PerkDefinition: Codable, Sendable {
     public let soloPrice: Int
     public let cooperativePrice: Int
 
-    public var priceInSolo: Int { soloPrice }
-    public var priceInCoop: Int { cooperativePrice }
-
     public static let all: [PerkDefinition] = [
         .init(id: .juggernog, soloPrice: 2_500, cooperativePrice: 2_500),
         .init(id: .quickRevive, soloPrice: 500, cooperativePrice: 1_500),
@@ -25,72 +22,8 @@ public struct PerkDefinition: Codable, Sendable {
     ]
 }
 
-public enum MatchMode: Sendable {
-    case solo
-    case cooperative
-}
-
-public enum IncomingDamageKind: Sendable {
-    case zombie
-    case fall
-    case selfInflictedExplosion
-    case environmental
-}
-
-public enum AimTarget: Sendable {
-    case torso
-    case head
-}
-
-public struct WeaponRuntimeState: Codable, Sendable, Identifiable {
-    public var id: UUID
-    public var displayName: String
-    public var baseReloadDuration: TimeInterval
-    public var baseFireInterval: TimeInterval
-    public var baseHipSpreadRadians: Float
-    public var baseIdleSwayRadians: Float
-    public var reloadProgress: TimeInterval
-    public var isReloading: Bool
-    public var isTemporaryReviveWeapon: Bool
-
-    public init(
-        id: UUID = UUID(),
-        displayName: String,
-        baseReloadDuration: TimeInterval,
-        baseFireInterval: TimeInterval,
-        baseHipSpreadRadians: Float,
-        baseIdleSwayRadians: Float,
-        reloadProgress: TimeInterval = 0,
-        isReloading: Bool = false,
-        isTemporaryReviveWeapon: Bool = false
-    ) {
-        self.id = id
-        self.displayName = displayName
-        self.baseReloadDuration = max(0, baseReloadDuration)
-        self.baseFireInterval = max(0.001, baseFireInterval)
-        self.baseHipSpreadRadians = max(0, baseHipSpreadRadians)
-        self.baseIdleSwayRadians = max(0, baseIdleSwayRadians)
-        self.reloadProgress = max(0, reloadProgress)
-        self.isReloading = isReloading
-        self.isTemporaryReviveWeapon = isTemporaryReviveWeapon
-    }
-
-    public func reloadDuration(hasSpeedCola: Bool) -> TimeInterval {
-        baseReloadDuration * (hasSpeedCola ? 0.5 : 1.0)
-    }
-
-    public func fireInterval(hasDoubleTap: Bool) -> TimeInterval {
-        baseFireInterval / (hasDoubleTap ? (4.0 / 3.0) : 1.0)
-    }
-
-    public func hipSpread(hasDeadshot: Bool) -> Float {
-        baseHipSpreadRadians * (hasDeadshot ? 0.65 : 1.0)
-    }
-
-    public func idleSway(hasDeadshot: Bool) -> Float {
-        hasDeadshot ? 0 : baseIdleSwayRadians
-    }
-}
+public enum MatchMode: Sendable { case solo, cooperative }
+public enum IncomingDamageKind: Sendable { case zombie, fall, selfInflictedExplosion, environmental }
 
 public struct PhDExplosion: Codable, Sendable {
     public let radius: Float
@@ -103,7 +36,6 @@ public enum PerkPurchaseResult: Equatable, Sendable {
     case alreadyOwned
     case insufficientPoints(required: Int, available: Int)
     case quickReviveUnavailable
-    case weaponSlotsFull
 }
 
 public struct PlayerPerkState: Sendable {
@@ -113,23 +45,17 @@ public struct PlayerPerkState: Sendable {
     public private(set) var maximumHealth: Float
     public private(set) var isDowned: Bool
     public private(set) var quickRevivesRemaining: Int
-    public private(set) var weapons: [WeaponRuntimeState]
-    public private(set) var temporaryReviveWeaponTimeRemaining: TimeInterval
+    public private(set) var carriedEquipment: [String]
+    public private(set) var temporaryReviveEffectTimeRemaining: TimeInterval
 
     public let matchMode: MatchMode
     public let baseMovementSpeed: Float
     public let baseSprintDuration: TimeInterval
-    public let weaponSlotLimit: Int
+    public let baseEquipmentSlots: Int
 
-    public init(
-        points: Int = 500,
-        matchMode: MatchMode,
-        initialHealth: Float = 100,
-        baseMovementSpeed: Float = 1,
-        baseSprintDuration: TimeInterval = 5,
-        initialWeapons: [WeaponRuntimeState] = [],
-        weaponSlotLimit: Int = 2
-    ) {
+    public init(points: Int = 500, matchMode: MatchMode, initialHealth: Float = 100,
+                baseMovementSpeed: Float = 1, baseSprintDuration: TimeInterval = 5,
+                carriedEquipment: [String] = [], baseEquipmentSlots: Int = 2) {
         self.points = max(0, points)
         self.matchMode = matchMode
         self.ownedPerks = []
@@ -137,11 +63,11 @@ public struct PlayerPerkState: Sendable {
         self.health = min(max(0, initialHealth), 100)
         self.isDowned = false
         self.quickRevivesRemaining = matchMode == .solo ? 3 : 0
-        self.weapons = Array(initialWeapons.prefix(max(1, weaponSlotLimit)))
-        self.temporaryReviveWeaponTimeRemaining = 0
+        self.carriedEquipment = Array(carriedEquipment.prefix(max(1, baseEquipmentSlots)))
+        self.temporaryReviveEffectTimeRemaining = 0
         self.baseMovementSpeed = max(0.01, baseMovementSpeed)
         self.baseSprintDuration = max(0, baseSprintDuration)
-        self.weaponSlotLimit = max(1, weaponSlotLimit)
+        self.baseEquipmentSlots = max(1, baseEquipmentSlots)
     }
 
     public var movementSpeed: Float {
@@ -152,28 +78,18 @@ public struct PlayerPerkState: Sendable {
         baseSprintDuration * (ownedPerks.contains(.staminUp) ? 2 : 1)
     }
 
-    public var aimTarget: AimTarget {
-        ownedPerks.contains(.deadshotDaiquiri) ? .head : .torso
+    public var maximumEquipmentSlots: Int {
+        baseEquipmentSlots + (ownedPerks.contains(.muleKick) ? 1 : 0)
     }
 
     public var ignoresFallDamage: Bool { ownedPerks.contains(.phdFlopper) }
     public var ignoresSelfExplosionDamage: Bool { ownedPerks.contains(.phdFlopper) }
-    public var maximumWeaponSlots: Int {
-        weaponSlotLimit + (ownedPerks.contains(.muleKick) ? 1 : 0)
-    }
-
-    public mutating func awardPoints(_ amount: Int) {
-        points = max(0, points + amount)
-    }
 
     @discardableResult
     public mutating func purchase(_ perk: PerkID) -> PerkPurchaseResult {
         guard !ownedPerks.contains(perk) else { return .alreadyOwned }
         if perk == .quickRevive, matchMode == .solo, quickRevivesRemaining == 0 {
             return .quickReviveUnavailable
-        }
-        if perk == .muleKick, weapons.count > weaponSlotLimit {
-            return .weaponSlotsFull
         }
         guard let definition = PerkDefinition.all.first(where: { $0.id == perk }) else {
             return .quickReviveUnavailable
@@ -191,17 +107,22 @@ public struct PlayerPerkState: Sendable {
         return .purchased(perk)
     }
 
-    public mutating func addWeapon(_ weapon: WeaponRuntimeState) -> Bool {
-        guard weapons.count < maximumWeaponSlots else { return false }
-        weapons.append(weapon)
+    public mutating func awardPoints(_ amount: Int) {
+        points = max(0, points + amount)
+    }
+
+    @discardableResult
+    public mutating func carryEquipment(_ equipmentID: String) -> Bool {
+        guard carriedEquipment.count < maximumEquipmentSlots else { return false }
+        carriedEquipment.append(equipmentID)
         return true
     }
 
-    public mutating func replaceWeapon(at index: Int, with weapon: WeaponRuntimeState) {
-        guard weapons.indices.contains(index) else { return }
-        weapons[index] = weapon
+    public mutating func dropEquipment(_ equipmentID: String) {
+        carriedEquipment.removeAll { $0 == equipmentID }
     }
 
+    @discardableResult
     public mutating func applyDamage(_ amount: Float, kind: IncomingDamageKind) -> Bool {
         guard amount > 0, !isDowned else { return false }
         if kind == .fall && ignoresFallDamage { return false }
@@ -215,7 +136,6 @@ public struct PlayerPerkState: Sendable {
                 return true
             }
             isDowned = true
-            loseMuleKickWeaponIfNeeded()
             return true
         }
         return false
@@ -225,32 +145,12 @@ public struct PlayerPerkState: Sendable {
         quickRevivesRemaining -= 1
         health = maximumHealth
         isDowned = false
-        temporaryReviveWeaponTimeRemaining = 10
-        let temporary = WeaponRuntimeState(
-            displayName: "Temporary Dual Explosive Sidearms",
-            baseReloadDuration: 1.2,
-            baseFireInterval: 0.12,
-            baseHipSpreadRadians: 0.08,
-            baseIdleSwayRadians: 0,
-            isTemporaryReviveWeapon: true
-        )
-        if let index = weapons.firstIndex(where: { $0.isTemporaryReviveWeapon }) {
-            weapons[index] = temporary
-        } else if weapons.count < maximumWeaponSlots {
-            weapons.append(temporary)
-        } else if !weapons.isEmpty {
-            weapons[0] = temporary
-        }
+        temporaryReviveEffectTimeRemaining = 10
     }
 
     public mutating func tick(_ deltaTime: TimeInterval) {
-        guard deltaTime > 0 else { return }
-        if temporaryReviveWeaponTimeRemaining > 0 {
-            temporaryReviveWeaponTimeRemaining = max(0, temporaryReviveWeaponTimeRemaining - deltaTime)
-            if temporaryReviveWeaponTimeRemaining == 0 {
-                weapons.removeAll(where: { $0.isTemporaryReviveWeapon })
-            }
-        }
+        guard deltaTime > 0, temporaryReviveEffectTimeRemaining > 0 else { return }
+        temporaryReviveEffectTimeRemaining = max(0, temporaryReviveEffectTimeRemaining - deltaTime)
     }
 
     public mutating func completeCooperativeRevive(restoredHealth: Float = 100) {
@@ -259,30 +159,9 @@ public struct PlayerPerkState: Sendable {
         health = min(maximumHealth, max(1, restoredHealth))
     }
 
-    public func weaponReloadDuration(at index: Int) -> TimeInterval? {
-        guard weapons.indices.contains(index) else { return nil }
-        return weapons[index].reloadDuration(hasSpeedCola: ownedPerks.contains(.speedCola))
-    }
-
-    public func weaponFireInterval(at index: Int) -> TimeInterval? {
-        guard weapons.indices.contains(index) else { return nil }
-        return weapons[index].fireInterval(hasDoubleTap: ownedPerks.contains(.doubleTapRootBeer))
-    }
-
-    public func weaponHipSpread(at index: Int) -> Float? {
-        guard weapons.indices.contains(index) else { return nil }
-        return weapons[index].hipSpread(hasDeadshot: ownedPerks.contains(.deadshotDaiquiri))
-    }
-
-    public func weaponIdleSway(at index: Int) -> Float? {
-        guard weapons.indices.contains(index) else { return nil }
-        return weapons[index].idleSway(hasDeadshot: ownedPerks.contains(.deadshotDaiquiri))
-    }
-
     public func phdDiveExplosion(at position: SIMD3<Float>, heightAboveGround: Float,
                                  minimumDiveHeight: Float = 2.5,
-                                 radius: Float = 6,
-                                 damage: Float = 500) -> PhDExplosion? {
+                                 radius: Float = 6, damage: Float = 500) -> PhDExplosion? {
         guard ownedPerks.contains(.phdFlopper), heightAboveGround >= minimumDiveHeight else {
             return nil
         }
@@ -295,12 +174,6 @@ public struct PlayerPerkState: Sendable {
         health = 100
         isDowned = false
         quickRevivesRemaining = matchMode == .solo ? 3 : 0
-        temporaryReviveWeaponTimeRemaining = 0
-        weapons.removeAll(where: { $0.isTemporaryReviveWeapon })
-    }
-
-    private mutating func loseMuleKickWeaponIfNeeded() {
-        guard weapons.count > weaponSlotLimit else { return }
-        weapons.removeLast()
+        temporaryReviveEffectTimeRemaining = 0
     }
 }
