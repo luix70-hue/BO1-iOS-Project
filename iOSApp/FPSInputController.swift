@@ -1,5 +1,6 @@
 import Foundation
 import UIKit
+import SwiftUI
 import simd
 
 public enum FPSControlAction: Sendable {
@@ -55,7 +56,7 @@ public final class FPSInputController: UIView {
     private var leftFireTouch: ObjectIdentifier?
     private var adsTouch: ObjectIdentifier?
     private var sprintLocked = false
-    private var crouchHeld = false
+    private var activeCrouchAction: FPSControlAction = .crouch
     private var contextTouch: ObjectIdentifier?
     private var lastTouchPoints: [ObjectIdentifier: CGPoint] = [:]
 
@@ -144,8 +145,8 @@ public final class FPSInputController: UIView {
             }
             if crouchRect(in: safe).contains(point) {
                 roles[id] = .crouch
-                crouchHeld = true
-                onAction?(.crouch, true)
+                activeCrouchAction = sprintLocked ? .dolphinDive : .crouch
+                onAction?(activeCrouchAction, true)
                 continue
             }
             if knifeRect(in: safe).contains(point) {
@@ -214,13 +215,13 @@ public final class FPSInputController: UIView {
                width: width, height: height)
     }
 
-    private func rightFireRect(in safe: CGRect) -> CGRect { buttonRect(0.91, 0.70, 104, 104, in: safe) }
-    private func leftFireRect(in safe: CGRect) -> CGRect { buttonRect(0.10, 0.76, 76, 76, in: safe) }
-    private func adsRect(in safe: CGRect) -> CGRect { buttonRect(0.78, 0.84, 62, 62, in: safe) }
-    private func reloadRect(in safe: CGRect) -> CGRect { buttonRect(0.91, 0.88, 62, 62, in: safe) }
-    private func jumpRect(in safe: CGRect) -> CGRect { buttonRect(0.68, 0.62, 62, 62, in: safe) }
-    private func crouchRect(in safe: CGRect) -> CGRect { buttonRect(0.78, 0.70, 62, 62, in: safe) }
-    private func knifeRect(in safe: CGRect) -> CGRect { buttonRect(0.91, 0.48, 62, 62, in: safe) }
+    private func rightFireRect(in safe: CGRect) -> CGRect { buttonRect(0.91, 0.44, 104, 104, in: safe) }
+    private func leftFireRect(in safe: CGRect) -> CGRect { buttonRect(0.10, 0.57, 76, 76, in: safe) }
+    private func adsRect(in safe: CGRect) -> CGRect { buttonRect(0.78, 0.64, 62, 62, in: safe) }
+    private func reloadRect(in safe: CGRect) -> CGRect { buttonRect(0.91, 0.81, 62, 62, in: safe) }
+    private func jumpRect(in safe: CGRect) -> CGRect { buttonRect(0.68, 0.27, 62, 62, in: safe) }
+    private func crouchRect(in safe: CGRect) -> CGRect { buttonRect(0.78, 0.44, 62, 62, in: safe) }
+    private func knifeRect(in safe: CGRect) -> CGRect { buttonRect(0.91, 0.09, 62, 62, in: safe) }
     private func contextRect(in safe: CGRect) -> CGRect { buttonRect(0.50, 0.88, 250, 58, in: safe) }
 
     private func applyLook(delta: CGPoint) {
@@ -284,8 +285,7 @@ public final class FPSInputController: UIView {
             case .reload: if !cancelled { onAction?(.reload, false) }
             case .jump: if !cancelled { onAction?(.jump, false) }
             case .crouch:
-                crouchHeld = false
-                onAction?(sprintLocked ? .dolphinDive : .crouch, false)
+                onAction?(activeCrouchAction, false)
             case .knife: onAction?(.knife, false)
             case .context:
                 contextTouch = nil
