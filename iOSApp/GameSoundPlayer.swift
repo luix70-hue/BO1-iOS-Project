@@ -11,6 +11,23 @@ final class GameSoundPlayer {
     private var player: AVAudioPlayer?
 
     func play(_ effect: Effect) {
+        let resourceName: String
+        switch effect {
+        case .shot: resourceName = "shot"
+        case .hit: resourceName = "hit"
+        case .enemySpawn: resourceName = "enemy_spawn"
+        case .roundUp: resourceName = "round_up"
+        case .gameOver: resourceName = "game_over"
+        }
+        if let url = ExternalGameFolderManager.shared.urlForSound("\(resourceName).wav")
+            ?? Bundle.main.url(forResource: resourceName, withExtension: "wav"),
+           let externalPlayer = try? AVAudioPlayer(contentsOf: url) {
+            player = externalPlayer
+            player?.prepareToPlay()
+            player?.play()
+            return
+        }
+
         let settings: (start: Double, end: Double, duration: Double, volume: Double)
         switch effect {
         case .shot: settings = (880, 210, 0.075, 0.18)
