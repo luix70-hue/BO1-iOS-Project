@@ -1,0 +1,165 @@
+import Foundation
+import simd
+
+public struct Ray3D: Sendable {
+    public let origin: SIMD3<Float>
+    public let direction: SIMD3<Float>
+
+    public init(origin: SIMD3<Float>, direction: SIMD3<Float>) {
+        self.origin = origin
+        self.direction = simd_normalize(direction)
+    }
+}
+
+public struct AxisAlignedBox: Sendable {
+    public let minimum: SIMD3<Float>
+    public let maximum: SIMD3<Float>
+
+    public init(minimum: SIMD3<Float>, maximum: SIMD3<Float>) {
+        self.minimum = simd_min(minimum, maximum)
+        self.maximum = simd_max(minimum, maximum)
+    }
+}
+
+public struct SphereHitbox: Sendable {
+    public let center: SIMD3<Float>
+    public let radius: Float
+
+    public init(center: SIMD3<Float>, radius: Float) {
+        self.center = center
+        self.radius = max(0.001, radius)
+    }
+}
+
+public struct ZombieRaycastTarget: Sendable {
+    public let id: UUID
+    public let head: SphereHitbox
+    public let body: AxisAlignedBox
+    public let isActive: Bool
+
+    public init(id: UUID, head: SphereHitbox, body: AxisAlignedBox, isActive: Bool = true) {
+        self.id = id
+        self.head = head
+        self.body = body
+        self.isActive = isActive
+    }
+}
+
+public struct RaycastWall: Sendable {
+    public let id: UUID
+    public let bounds: AxisAlignedBox
+    public init(id: UUID = UUID(), bounds: AxisAlignedBox) {
+        self.id = id
+        self.bounds = bounds
+    }
+}
+
+public enum RaycastHitKind: Sendable { case head, body, wall }
+
+public struct RaycastHit: Sendable {
+    public let kind: RaycastHitKind
+    public let point: SIMD3<Float>
+    public let normal: SIMD3<Float>
+    public let distance: Float
+    public let zombieID: UUID?
+}
+
+public protocol ZombieDamageReceiving: AnyObject {
+    func receiveWeaponDamage(_ amount: Float, hitRegion: RaycastHitKind,
+                             at point: SIMD3<Float>, direction: SIMD3<Float>)
+}
+
+public enum Raycaster {
+    public static func cast(cameraPos: SIMD3<Float>, cameraForward: SIMD3<Float>,
+                            zombies: [ZombieRaycastTarget], walls: [RaycastWall],
+                            maximumDistance: Float = 120) -> RaycastHit? {
+        let ray = Ray3D(origin: cameraPos, direction: cameraForward)
+        guard simd_length_squared(ray.direction) > 0.0001 else { return nil }
+        var nearest: RaycastHit?
+
+        func consider(_ hit: RaycastHit?) {
+            guard let hit, hit.distance >= 0, hit.distance <= maximumDistance else { return }
+            if nearest == nil || hit.distance < nearest!.distance { nearest = hit }
+        }
+
+        for zombie in zombies where zombie.isActive {
+            if let result = intersect(ray: ray, sphere: zombie.head) {
+                consider(RaycastHit(kind: .head, point: result.point, normal: result.normal,
+                                    distance: result.distance, zombieID: zombie.id))
+            }
+            if let result = intersect(ray: ray, box: zombie.body) {
+                consider(RaycastHit(kind: .body, point: result.point, normal: result.normal,
+                                    distance: result.distance, zombieID: zombie.id))
+            }
+        }
+
+        for wall in walls {
+            if let result = intersect(ray: ray, box: wall.bounds) {
+                consider(RaycastHit(kind: .wall, point: result.point, normal: result.normal,
+                                    distance: result.distance, zombieID: nil))
+            }
+        }
+        return nearest
+    }
+
+    public static func apply(_ hit: RaycastHit, baseDamage: Float, headshotMultiplier: Float,
+                             direction: SIMD3<Float>, receiver: ZombieDamageReceiving) {
+        guard hit.kind != .wall else { return }
+        let damage = hit.kind == .head ? baseDamage * headshotMultiplier : baseDamage
+        receiver.receiveWeaponDamage(damage, hitRegion: hit.kind, at: hit.point,
+                                     direction: simd_normalize(direction))
+    }
+
+    private static func intersect(ray: Ray3D, sphere: SphereHitbox)
+        -> (distance: Float, point: SIMD3<Float>, normal: SIMD3<Float>)? {
+        let offset = ray.origin - sphere.center
+        let b = simd_dot(offset, ray.direction)
+        let c = simd_dot(offset, offset) - sphere.radius * sphere.radius
+        let discriminant = b * b - c
+        guard discriminant >= 0 else { return nil }
+        let root = sqrt(discriminant)
+        let near = -b - root
+        let far = -b + root
+        let distance = near >= 0 ? near : far
+        guard distance >= 0 else { return nil }
+        let point = ray.origin + ray.direction * distance
+        let normal = simd_normalize(point - sphere.center)
+        return (distance, point, normal)
+    }
+
+    private static func intersect(ray: Ray3D, box: AxisAlignedBox)
+        -> (distance: Float, point: SIMD3<Float>, normal: SIMD3<Float>)? {
+        var near: Float = 0
+        var far = Float.greatestFiniteMagnitude
+        var nearNormal = SIMD3<Float>(repeating: 0)
+
+        for axis in 0..<3 {
+            let origin = ray.origin[axis]
+            let direction = ray.direction[axis]
+            let minimum = box.minimum[axis]
+            let maximum = box.maximum[axis]
+
+            if abs(direction) < 0.000001 {
+                if origin < minimum || origin > maximum { return nil }
+                continue
+            }
+
+            var t1 = (minimum - origin) / direction
+            var t2 = (maximum - origin) / direction
+            var normal = SIMD3<Float>(repeating: 0)
+            normal[axis] = direction > 0 ? -1 : 1
+            if t1 > t2 { swap(&t1, &t2) }
+            if t1 > near {
+                near = t1
+                nearNormal = normal
+            }
+            far = min(far, t2)
+            if near > far { return nil }
+        }
+
+        let distance = near >= 0 ? near : far
+        guard distance >= 0, distance.isFinite else { return nil }
+        let point = ray.origin + ray.direction * distance
+        return (distance, point, nearNormal)
+    }
+}
