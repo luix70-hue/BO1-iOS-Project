@@ -123,10 +123,34 @@ enum KinoRemasteredScene {
                color: UIColor(red: 0.20, green: 0.16, blue: 0.13, alpha: 1))
         addBox(root, name: "backWall", position: SCNVector3(0, 5, -14.8),
                size: SCNVector3(22, 10, 0.5), color: UIColor(red: 0.18, green: 0.12, blue: 0.11, alpha: 1))
-        addBox(root, name: "leftWall", position: SCNVector3(-10.8, 5, 0),
-               size: SCNVector3(0.5, 10, 30), color: UIColor(red: 0.20, green: 0.14, blue: 0.12, alpha: 1))
-        addBox(root, name: "rightWall", position: SCNVector3(10.8, 5, 0),
-               size: SCNVector3(0.5, 10, 30), color: UIColor(red: 0.20, green: 0.14, blue: 0.12, alpha: 1))
+        // Side walls are split around two open passages so the wings connect to the auditorium.
+        for side: Float in [-1, 1] {
+            for (index, z) in [-11.5, 11.5].enumerated() {
+                addBox(root, name: "auditoriumSideWall_\(side)_\(index)",
+                       position: SCNVector3(side * 10.8, 5, z),
+                       size: SCNVector3(0.5, 10, 7), color: UIColor(red: 0.20, green: 0.14, blue: 0.12, alpha: 1))
+            }
+            addBox(root, name: "sidePassageHeader_\(side)",
+                   position: SCNVector3(side * 10.8, 8.5, 0),
+                   size: SCNVector3(0.5, 3, 7), color: UIColor(red: 0.20, green: 0.14, blue: 0.12, alpha: 1))
+            addBox(root, name: "sideWingFloor_\(side)",
+                   position: SCNVector3(side * 14.4, -0.18, 0),
+                   size: SCNVector3(7.0, 0.35, 30), color: UIColor(red: 0.16, green: 0.13, blue: 0.115, alpha: 1))
+            addBox(root, name: "sideWingOuterWall_\(side)",
+                   position: SCNVector3(side * 18.0, 3.5, 0),
+                   size: SCNVector3(0.45, 7, 30), color: UIColor(red: 0.17, green: 0.12, blue: 0.105, alpha: 1))
+            for room in 0..<3 {
+                let z = Float(room - 1) * 9
+                addBox(root, name: "sideWingPillar_\(side)_\(room)",
+                       position: SCNVector3(side * 11.4, 2.0, z),
+                       size: SCNVector3(0.55, 4.0, 0.65), color: UIColor(red: 0.42, green: 0.28, blue: 0.18, alpha: 1))
+                let lamp = SCNNode(geometry: SCNSphere(radius: 0.16))
+                lamp.position = SCNVector3(side * 16.9, 3.4, z)
+                lamp.geometry?.firstMaterial = material(UIColor(red: 1, green: 0.48, blue: 0.16, alpha: 1),
+                                                          emission: UIColor(red: 0.8, green: 0.2, blue: 0.04, alpha: 1))
+                root.addChildNode(lamp)
+            }
+        }
         addBox(root, name: "ceiling", position: SCNVector3(0, 10, 0),
                size: SCNVector3(22, 0.4, 30), color: UIColor(red: 0.09, green: 0.075, blue: 0.07, alpha: 1))
 
@@ -429,6 +453,43 @@ enum KinoRemasteredScene {
             chunk.geometry?.firstMaterial = material(index.isMultiple(of: 2) ? rust : darkStone)
             root.addChildNode(chunk)
         }
+
+        // Project-authored backstage service rooms and a connected rear alley.
+        addBox(root, name: "backstageFloor", position: SCNVector3(0, -0.20, -22),
+               size: SCNVector3(28, 0.35, 16), color: darkStone)
+        addBox(root, name: "backstageRearWall", position: SCNVector3(0, 3.2, -30),
+               size: SCNVector3(28, 6.4, 0.55), color: plaster)
+        for side: Float in [-1, 1] {
+            addBox(root, name: "backstageSideWall_\(side)",
+                   position: SCNVector3(side * 14, 3.2, -22),
+                   size: SCNVector3(0.55, 6.4, 16), color: plaster)
+            addBox(root, name: "serviceRoomDivider_\(side)",
+                   position: SCNVector3(side * 7.0, 2.0, -23),
+                   size: SCNVector3(0.28, 4.0, 5.0), color: darkStone)
+        }
+        for index in 0..<6 {
+            let crate = SCNNode(geometry: SCNBox(width: CGFloat(1.2), height: CGFloat(1.1), length: CGFloat(1.0), chamferRadius: CGFloat(0.04)))
+            crate.name = "backstageCrate_\(index)"
+            crate.position = SCNVector3(Float(index - 3) * 3.2, 0.55, -25 + Float(index % 2) * 3)
+            crate.geometry?.firstMaterial = material(rust)
+            root.addChildNode(crate)
+        }
+        // Rear alley beyond the broken cinema frontage, linked to the courtyard.
+        addBox(root, name: "rearAlleyGround", position: SCNVector3(0, -0.22, 51),
+               size: SCNVector3(32, 0.35, 22), color: darkStone)
+        for side: Float in [-1, 1] {
+            addBox(root, name: "rearAlleyWall_\(side)",
+                   position: SCNVector3(side * 16, 2.8, 51),
+                   size: SCNVector3(0.55, 5.6, 22), color: plaster)
+            for index in 0..<4 {
+                let debris = SCNNode(geometry: SCNBox(width: CGFloat(1.3), height: CGFloat(0.35), length: CGFloat(0.8), chamferRadius: CGFloat(0.03)))
+                debris.position = SCNVector3(side * Float(12 - index), 0.18, 44 + Float(index) * 4)
+                debris.geometry?.firstMaterial = material(rust)
+                root.addChildNode(debris)
+            }
+        }
+        addBox(root, name: "rearAlleyEndWall", position: SCNVector3(0, 3, 62),
+               size: SCNVector3(32, 6, 0.5), color: darkStone)
 
         // Original industrial lamps and broken overhead cable runs.
         for x: Float in [-12, -4, 4, 12] {
