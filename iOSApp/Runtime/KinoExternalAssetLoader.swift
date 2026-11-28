@@ -4,57 +4,83 @@ import SceneKit
 struct KinoExternalAssetLoadResult {
     let modelsLoaded: Int
     let texturesFound: Int
+    let modelsSkipped: Int
 }
 
-/// Loads user-provided interchange models into the existing Kino prototype scene.
-/// This intentionally does not decode proprietary Call of Duty .ff or .ipak packages.
+/// Imports user-provided interchange models into the existing Kino prototype scene.
+/// Proprietary Call of Duty .ff/.ipak packages remain metadata-only.
 enum KinoExternalAssetLoader {
+    private static let supportedModels: Set<String> = ["obj", "dae", "usdz"]
+    private static let supportedTextures: Set<String> = ["png", "jpg", "jpeg", "tif", "tiff"]
+    private static let maximumModelCount = 24
+    private static let maximumModelBytes: Int64 = 128 * 1024 * 1024
+
     static func load(from root: URL, into scene: SCNScene) throws -> KinoExternalAssetLoadResult {
         let mapsURL = root.appendingPathComponent("maps", isDirectory: true)
         let texturesURL = root.appendingPathComponent("textures", isDirectory: true)
-        let supportedModels: Set<String> = ["obj", "dae", "usdz"]
-        let supportedTextures: Set<String> = ["png", "jpg", "jpeg", "tif", "tiff"]
 
-        let modelFiles = try files(in: mapsURL).filter {
-            supportedModels.contains($0.pathExtension.lowercased())
-        }
-        let textureFiles = (try? files(in: texturesURL).filter {
+        let modelFiles = try filesRecursively(in: mapsURL)
+            .filter { supportedModels.contains($0.pathExtension.lowercased()) }
+            .sorted { $0.path.localizedStandardCompare($1.path) == .orderedAscending }
+        let textureFiles = (try? filesRecursively(in: texturesURL).filter {
             supportedTextures.contains($0.pathExtension.lowercased())
         }) ?? []
 
         var loadedCount = 0
-        for file in modelFiles {
-            let imported = try SCNScene(url: file, options: [
-                .checkConsistency: true,
-                .flattenScene: false
-            ])
-            let container = SCNNode()
-            container.name = "externalAsset_\(file.deletingPathExtension().lastPathComponent)"
-            for child in imported.rootNode.childNodes {
-                container.addChildNode(child.clone())
+        var skippedCount = 0
+        for file in modelFiles.prefix(maximumModelCount) {
+            do {
+                let values = try file.resourceValues(forKeys: [.fileSizeKey])
+                guard Int64(values.fileSize ?? 0) <= maximumModelBytes else {
+                    skippedCount += 1
+                    continue
+                }
+
+                let imported = try SCNScene(url: file, options: [
+                    .checkConsistency: true,
+                    .flattenScene: false
+                ])
+                let container = SCNNode()
+                container.name = "externalAsset_\(file.deletingPathExtension().lastPathComponent)"
+                for child in imported.rootNode.childNodes {
+                    container.addChildNode(child.clone())
+                }
+                guard !container.childNodes.isEmpty else {
+                    skippedCount += 1
+                    continue
+                }
+                scene.rootNode.addChildNode(container)
+                loadedCount += 1
+            } catch {
+                // A malformed or unsupported model must not prevent other assets loading.
+                skippedCount += 1
             }
-            guard !container.childNodes.isEmpty else { continue }
-            scene.rootNode.addChildNode(container)
-            loadedCount += 1
         }
 
-        // Texture files are counted here; model materials can resolve their own
-        // relative texture references. Standalone textures are not force-applied
-        // to procedural Kino geometry because no material mapping was supplied.
+        skippedCount += max(0, modelFiles.count - maximumModelCount)
         return KinoExternalAssetLoadResult(
             modelsLoaded: loadedCount,
-            texturesFound: textureFiles.count
+            texturesFound: textureFiles.count,
+            modelsSkipped: skippedCount
         )
     }
 
-    private static func files(in directory: URL) throws -> [URL] {
+    private static func filesRecursively(in directory: URL) throws -> [URL] {
         var isDirectory: ObjCBool = false
         guard FileManager.default.fileExists(atPath: directory.path, isDirectory: &isDirectory),
               isDirectory.boolValue else { return [] }
-        return try FileManager.default.contentsOfDirectory(
+        guard let enumerator = FileManager.default.enumerator(
             at: directory,
-            includingPropertiesForKeys: [.isRegularFileKey],
-            options: [.skipsHiddenFiles]
-        ).filter { (try? $0.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true }
+            includingPropertiesForKeys: [.isRegularFileKey, .isDirectoryKey],
+            options: [.skipsHiddenFiles, .skipsPackageDescendants]
+        ) else { return [] }
+
+        var result: [URL] = []
+        for case let url as URL in enumerator {
+            let values = try? url.resourceValues(forKeys: [.isRegularFileKey, .isDirectoryKey])
+            if values?.isDirectory == true { continue }
+            if values?.isRegularFile == true { result.append(url) }
+        }
+        return result
     }
 }
