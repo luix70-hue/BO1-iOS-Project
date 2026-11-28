@@ -33,6 +33,13 @@ public enum WallBuyCatalog {
     ]
 }
 
+public enum PackAPunchResult: Equatable {
+    case upgraded(from: WeaponID, to: WeaponID)
+    case insufficientPoints(required: Int, available: Int)
+    case noWeaponEquipped
+    case alreadyUpgraded
+}
+
 public enum MysteryBoxPhase: Equatable {
     case closed
     case rolling(remaining: Float)
@@ -122,6 +129,28 @@ public final class MysteryBoxAndWallBuys {
         }
         _ = weapons.addReserveAmmo(to: owned.weaponID)
         return .purchasedAmmo(owned.weaponID)
+    }
+
+    @discardableResult
+    public func usePackAPunch(player: inout PlayerPerkState,
+                              weapons: WeaponController,
+                              price: Int = 5_000) -> PackAPunchResult {
+        guard let current = weapons.currentWeapon else { return .noWeaponEquipped }
+        let oldID = current.weaponID
+        let upgradedID = WeaponDatabase.packedVariant(for: oldID)
+        guard upgradedID != oldID else { return .alreadyUpgraded }
+        let cost = max(0, price)
+        guard player.points >= cost else {
+            return .insufficientPoints(required: cost, available: player.points)
+        }
+        guard player.spendPoints(cost) else {
+            return .insufficientPoints(required: cost, available: player.points)
+        }
+        guard weapons.applyPackAPunchToActive() else {
+            player.awardPoints(cost)
+            return .alreadyUpgraded
+        }
+        return .upgraded(from: oldID, to: upgradedID)
     }
 
     @discardableResult
