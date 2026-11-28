@@ -11,6 +11,12 @@ final class EnemySpawnDirectorTests: XCTestCase {
         )
     }
 
+    func testActiveEnemyBudgetIsClampedToMobileSafeRange() {
+        XCTAssertEqual(EnemySpawnDirector(maximumActiveEnemies: 0).maximumActiveEnemies, 1)
+        XCTAssertEqual(EnemySpawnDirector(maximumActiveEnemies: 1000).maximumActiveEnemies, 24)
+        XCTAssertEqual(EnemySpawnDirector(maximumActiveEnemies: 12).maximumActiveEnemies, 12)
+    }
+
     func testBeginsWithRoundRemainingCount() {
         var director = EnemySpawnDirector()
         director.begin(round: activeRound(4))
