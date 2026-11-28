@@ -7,6 +7,7 @@ struct MapMenuView: View {
     @State private var showingFolderPicker = false
     @State private var showingSettings = false
     @State private var showingMatch = false
+    @State private var showingPackageInspector = false
 
     private var kinoMap: ZombiesMapDefinition {
         ZombiesMapCatalog.map(withID: "kino-der-toten")!
@@ -55,6 +56,18 @@ struct MapMenuView: View {
                     .frame(maxWidth: .infinity)
                     .background(Color.white.opacity(0.09))
                     .clipShape(RoundedRectangle(cornerRadius: 12))
+                }
+
+                if gameFolder.hasLinkedFolder {
+                    Button { showingPackageInspector = true } label: {
+                        Label("INSPECCIONAR ARCHIVOS FF / IPAK", systemImage: "doc.text.magnifyingglass")
+                            .font(.system(size: 11, weight: .black, design: .monospaced))
+                            .foregroundStyle(.orange)
+                            .frame(maxWidth: .infinity)
+                            .padding(14)
+                            .background(Color.orange.opacity(0.10))
+                            .clipShape(RoundedRectangle(cornerRadius: 10))
+                    }
                 }
 
                 Button { showingMatch = true } label: {
