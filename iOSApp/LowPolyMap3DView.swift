@@ -151,10 +151,21 @@ enum LowPolyMapScene {
         let camera = SCNCamera()
         camera.fieldOfView = 68
         camera.wantsHDR = true
-        camera.bloomIntensity = 0.20
-        camera.bloomThreshold = 1.18
-        camera.vignettingIntensity = 0.22
-        camera.vignettingPower = 1.15
+        // SceneKit's HDR post-processing path: stronger highlight bloom while
+        // retaining detail in bright emissive fixtures.
+        camera.wantsExposureAdaptation = true
+        camera.exposureAdaptationBrighteningSpeedFactor = 0.65
+        camera.exposureAdaptationDarkeningSpeedFactor = 0.85
+        camera.minimumExposure = -1.0
+        camera.maximumExposure = 1.0
+        camera.exposureOffset = 0.12
+        camera.averageGray = 0.18
+        camera.whitePoint = 1.0
+        camera.bloomIntensity = 0.58
+        camera.bloomThreshold = 0.92
+        camera.bloomBlurRadius = 18
+        camera.vignettingIntensity = 0.30
+        camera.vignettingPower = 1.25
         camera.zNear = 0.1
         camera.zFar = 90
         let cameraNode = SCNNode()
