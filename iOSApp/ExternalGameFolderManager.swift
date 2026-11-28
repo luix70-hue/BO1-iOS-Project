@@ -143,9 +143,6 @@ final class ExternalGameFolderManager: ObservableObject {
         }
     }
 
-    deinit {
-        if isAccessingFolder { folderURL?.stopAccessingSecurityScopedResource() }
-    }
 }
 
 struct GameFolderDocumentPicker: UIViewControllerRepresentable {
