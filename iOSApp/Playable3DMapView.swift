@@ -2,6 +2,7 @@ import SwiftUI
 import SceneKit
 import UIKit
 import Combine
+import GameController
 import BO1Core
 
 private struct CollisionRect {
@@ -39,6 +40,9 @@ struct Playable3DMapView: View {
     @State private var waveIntermissionClock: TimeInterval = 0
     @State private var hasStarted = false
     @State private var simulationClock = FixedStepClock()
+    @AppStorage("controlMode") private var controlMode = "touch"
+    @State private var previousControllerFire = false
+    @State private var previousControllerReload = false
     private let collisionBounds: [CollisionRect]
 
     init(map: ZombiesMapDefinition) {
@@ -168,6 +172,7 @@ struct Playable3DMapView: View {
                     .padding(.bottom, 8)
                 }
 
+                if controlMode == "touch" {
                 HStack(alignment: .bottom) {
                     VStack(spacing: 5) {
                         moveButton("arrow.up", dx: 0, dz: -1)
@@ -208,6 +213,17 @@ struct Playable3DMapView: View {
                 }
                 .padding(.horizontal, 18)
                 .padding(.bottom, 24)
+                } else {
+                    HStack {
+                        Text(XboxControllerInput.shared.isConnected ? "XBOX CONTROLLER CONECTADO" : "CONECTA TU XBOX CONTROLLER")
+                            .font(.system(size: 10, weight: .black, design: .monospaced))
+                            .foregroundStyle(.white)
+                            .padding(12)
+                            .background(.black.opacity(0.75))
+                            .clipShape(Capsule())
+                    }
+                    .padding(.bottom, 28)
+                }
             }
 
             if gameOver {
@@ -237,10 +253,23 @@ struct Playable3DMapView: View {
             }
         }
         .preferredColorScheme(.dark)
-        .onAppear { startIfNeeded() }
+        .onAppear {
+            startIfNeeded()
+            XboxControllerInput.shared.start()
+        }
         .onDisappear { worldController.unloadMap() }
         .onReceive(Timer.publish(every: 1.0 / 30.0, on: .main, in: .common).autoconnect()) { _ in
             let steps = simulationClock.advance(realDelta: 1.0 / 30.0)
+            if controlMode == "xbox" {
+                let input = XboxControllerInput.shared.snapshot()
+                if abs(input.leftX) > 0.12 || abs(input.leftY) > 0.12 {
+                    movePlayerByController(x: input.leftX, y: input.leftY)
+                }
+                if input.firePressed && !previousControllerFire { shoot() }
+                if input.reloadPressed && !previousControllerReload { reloadWeapon() }
+                previousControllerFire = input.firePressed
+                previousControllerReload = input.reloadPressed
+            }
             for _ in 0..<steps {
                 updateGame(delta: simulationClock.stepDuration)
             }
@@ -264,6 +293,15 @@ struct Playable3DMapView: View {
 
     private func playerCamera() -> SCNNode? {
         scene.rootNode.childNode(withName: cameraName, recursively: true)
+    }
+
+    private func movePlayerByController(x: Float, y: Float) {
+        guard !gameOver, let camera = playerCamera() else { return }
+        let nextX = camera.position.x + x * 0.20
+        let nextZ = camera.position.z - y * 0.20
+        camera.position = SCNVector3(min(max(nextX, -16.0), 16.0),
+                                     camera.position.y,
+                                     min(max(nextZ, -14.0), 40.0))
     }
 
     private func movePlayer(dx: Float, dz: Float) {
