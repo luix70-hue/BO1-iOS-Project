@@ -2,7 +2,7 @@ import Foundation
 import SceneKit
 import simd
 
-public enum WorldInteraction: String, CaseIterable {
+public enum WorldInteraction: String, CaseIterable, Equatable {
     case mysteryBox, packAPunch, juggernog, quickRevive, speedCola
     case doubleTap, staminUp, deadshot, phdFlopper, muleKick
     case wallMP40, wallCommando
@@ -99,6 +99,17 @@ public final class InteractiveWorldController {
             return .wallBuy(mysteryBox.purchaseWallWeapon(definition, player: &player,
                                                            weapons: weapons, replacingActive: replacingActive))
         }
+    }
+
+    @discardableResult
+    public func collectMysteryBoxWeapon(using weapons: WeaponController,
+                                        replacingActive: Bool = false) -> MysteryBoxResult {
+        let result = mysteryBox.collectWeapon(using: weapons, replacingActive: replacingActive)
+        if case .weaponCollected = result {
+            displayedWeapon?.removeFromParentNode()
+            displayedWeapon = nil
+        }
+        return result
     }
 
     public func update(deltaTime: Float) {
