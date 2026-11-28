@@ -127,7 +127,7 @@ enum KinoRemasteredScene {
         for side: Float in [-1, 1] {
             for (index, z) in [-11.5, 11.5].enumerated() {
                 addBox(root, name: "auditoriumSideWall_\(side)_\(index)",
-                       position: SCNVector3(side * 10.8, 5, z),
+                       position: SCNVector3(side * Float(10.8), 5, z),
                        size: SCNVector3(0.5, 10, 7), color: UIColor(red: 0.20, green: 0.14, blue: 0.12, alpha: 1))
             }
             addBox(root, name: "sidePassageHeader_\(side)",
@@ -417,7 +417,7 @@ enum KinoRemasteredScene {
                 let width: CGFloat = section == 1 ? 3.8 : 5.8
                 addBox(root, name: "courtyardRuinWall_\(side)_\(section)",
                        position: SCNVector3(side * 16.4, Float(height) * 0.5, z),
-                       size: SCNVector3(width, Float(height), 0.65),
+                       size: SCNVector3(Float(width), Float(height), 0.65),
                        color: section.isMultiple(of: 2) ? plaster : darkStone)
                 for brick in 0..<3 {
                     let debris = SCNNode(geometry: SCNBox(width: CGFloat(0.9), height: CGFloat(0.32), length: CGFloat(0.72), chamferRadius: CGFloat(0.03)))
