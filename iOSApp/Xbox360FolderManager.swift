@@ -34,6 +34,13 @@ final class Xbox360FolderManager: ObservableObject {
     var hasLinkedFolder: Bool { folderURL != nil }
     var hasLinkedISO: Bool { isoURL != nil }
 
+    /// Uses the app-owned import folder; no security-scoped bookmark is needed.
+    func useAppImportFolder(_ url: URL) {
+        stopAccessingFolder()
+        folderURL = url
+        scanFastFileNames()
+    }
+
     func selectFolder(_ url: URL) {
         stopAccessingFolder()
         guard url.startAccessingSecurityScopedResource() else {
