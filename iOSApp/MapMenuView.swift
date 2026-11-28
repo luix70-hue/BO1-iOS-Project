@@ -6,18 +6,19 @@ struct MapMenuView: View {
     @ObservedObject private var gameFolder = Xbox360FolderManager.shared
     @State private var showingFolderPicker = false
     @State private var showingSettings = false
-    @State private var showingPlayNotice = false
+    @State private var showingMatch = false
+
+    private var kinoMap: ZombiesMapDefinition {
+        ZombiesMapCatalog.map(withID: "kino-der-toten")!
+    }
 
     var body: some View {
         ZStack {
             Color(red: 0.025, green: 0.035, blue: 0.05).ignoresSafeArea()
-
             VStack(spacing: 18) {
                 HStack {
                     Spacer()
-                    Button {
-                        showingSettings = true
-                    } label: {
+                    Button { showingSettings = true } label: {
                         Image(systemName: "gearshape.fill")
                             .font(.system(size: 19, weight: .semibold))
                             .foregroundStyle(.white.opacity(0.85))
@@ -31,19 +32,17 @@ struct MapMenuView: View {
                 Spacer(minLength: 18)
 
                 VStack(spacing: 8) {
-                    Text("NIGHT SHIFT")
-                        .font(.system(size: 34, weight: .black, design: .rounded))
-                        .tracking(3)
+                    Text("BLACK OPS ZOMBIES")
+                        .font(.system(size: 27, weight: .black, design: .rounded))
+                        .tracking(1.5)
                         .foregroundStyle(.white)
-                    Text("MOTOR NATIVO · APPLE METAL")
+                    Text("KINO DER TOTEN · iOS")
                         .font(.system(size: 11, weight: .bold, design: .monospaced))
                         .tracking(1.5)
                         .foregroundStyle(Color.orange)
                 }
 
-                Button {
-                    showingFolderPicker = true
-                } label: {
+                Button { showingFolderPicker = true } label: {
                     HStack(spacing: 12) {
                         Image(systemName: "folder.fill")
                         Text(gameFolder.hasLinkedFolder ? "CAMBIAR CARPETA DEL JUEGO" : "SELECCIONAR CARPETA DEL JUEGO")
@@ -58,18 +57,14 @@ struct MapMenuView: View {
                     .clipShape(RoundedRectangle(cornerRadius: 12))
                 }
 
-                Button {
-                    showingPlayNotice = true
-                } label: {
+                Button { showingMatch = true } label: {
                     HStack(spacing: 12) {
                         Image(systemName: "play.fill")
-                        Text("JUGAR")
+                        Text("JUGAR · KINO DER TOTEN")
                         Spacer()
-                        if !gameFolder.hasLinkedFolder {
-                            Image(systemName: "lock.fill")
-                        }
+                        if !gameFolder.hasLinkedFolder { Image(systemName: "lock.fill") }
                     }
-                    .font(.system(size: 14, weight: .black, design: .monospaced))
+                    .font(.system(size: 13, weight: .black, design: .monospaced))
                     .foregroundStyle(gameFolder.hasLinkedFolder ? .black : .white.opacity(0.38))
                     .padding(18)
                     .frame(maxWidth: .infinity)
@@ -82,20 +77,20 @@ struct MapMenuView: View {
                     VStack(spacing: 5) {
                         Text("CARPETA VINCULADA")
                             .foregroundStyle(.green)
-                        Text("\(gameFolder.detectedFastFiles.count) archivos .FF · \(gameFolder.detectedIPAKFiles.count) archivos .IPAK detectados")
+                        Text("\(gameFolder.detectedFastFiles.count) .FF · \(gameFolder.detectedIPAKFiles.count) .IPAK")
                             .foregroundStyle(.white.opacity(0.58))
                     }
                     .font(.system(size: 10, weight: .medium, design: .monospaced))
                     .multilineTextAlignment(.center)
                 } else {
-                    Text("Selecciona la carpeta que contiene los recursos del juego.")
+                    Text("Selecciona la carpeta del juego para habilitar la partida.")
                         .font(.system(size: 11, design: .monospaced))
                         .foregroundStyle(.white.opacity(0.48))
                         .multilineTextAlignment(.center)
                 }
 
                 Spacer()
-                Text("Los archivos detectados todavía requieren un formato de contenido compatible para poder ejecutarse.")
+                Text("Partida jugable experimental. Los paquetes .FF/.IPAK se inventarían; todavía no se interpretan como recursos originales.")
                     .font(.system(size: 9, design: .monospaced))
                     .foregroundStyle(.white.opacity(0.32))
                     .multilineTextAlignment(.center)
@@ -115,10 +110,9 @@ struct MapMenuView: View {
         .sheet(isPresented: $showingSettings) {
             GraphicsFPSSettingsView()
         }
-        .alert("Carpeta vinculada", isPresented: $showingPlayNotice) {
-            Button("Entendido", role: .cancel) {}
-        } message: {
-            Text("La carpeta y los nombres .ff/.ipak ya se pueden detectar. Esta versión aún no incluye un cargador compatible para ejecutar esos paquetes como Black Ops. El botón Jugar se habilita al seleccionar una carpeta, pero no inicia el juego original.")
+        .fullScreenCover(isPresented: $showingMatch) {
+            Playable3DMapView(map: kinoMap)
+                .ignoresSafeArea()
         }
     }
 }
@@ -136,9 +130,7 @@ private struct GraphicsFPSSettingsView: View {
                     Text("GRÁFICOS")
                         .font(.system(size: 12, weight: .bold, design: .monospaced))
                         .foregroundStyle(Color.orange)
-                    Button {
-                        showingMetalRenderer = true
-                    } label: {
+                    Button { showingMetalRenderer = true } label: {
                         Label("PROBAR RENDERER METAL", systemImage: "cpu")
                             .font(.system(size: 12, weight: .heavy, design: .monospaced))
                             .foregroundStyle(.black)
@@ -147,7 +139,6 @@ private struct GraphicsFPSSettingsView: View {
                             .background(Color.orange)
                             .clipShape(RoundedRectangle(cornerRadius: 10))
                     }
-
                     Text("FPS OBJETIVO")
                         .font(.system(size: 12, weight: .bold, design: .monospaced))
                         .foregroundStyle(Color.orange)
