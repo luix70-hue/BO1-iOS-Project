@@ -88,28 +88,15 @@ struct MapMenuView: View {
                     }
 
                     if xbox360Manager.hasLinkedFolder {
-                        VStack(alignment: .leading, spacing: 7) {
-                            Text("FASTFILES XBOX 360 DETECTADOS")
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("PAQUETES DEL MAPA DETECTADOS")
                                 .font(.system(size: 10, weight: .bold, design: .monospaced))
                                 .foregroundStyle(Color.orange)
-                            if xbox360Manager.detectedFastFiles.isEmpty {
-                                Text("No se encontraron los archivos .ff conocidos en la raíz seleccionada.")
-                                    .font(.system(size: 11))
-                                    .foregroundStyle(.white.opacity(0.55))
-                            } else {
-                                ForEach(xbox360Manager.detectedFastFiles, id: \.self) { filename in
-                                    HStack {
-                                        Image(systemName: "doc.zipper")
-                                            .foregroundStyle(Color.orange)
-                                        Text(xbox360Manager.displayName(for: filename))
-                                            .foregroundStyle(.white)
-                                        Spacer()
-                                        Text(filename)
-                                            .font(.system(size: 9, design: .monospaced))
-                                            .foregroundStyle(.white.opacity(0.45))
-                                    }
-                                }
-                            }
+                            packageSection(title: ".FF · FASTFILES", files: xbox360Manager.detectedFastFiles)
+                            packageSection(title: ".IPAK · PAQUETES DE IMÁGENES", files: xbox360Manager.detectedIPAKFiles)
+                            Text("\(xbox360Manager.detectedAssetCount) archivos .ff/.ipak encontrados, incluyendo subcarpetas.")
+                                .font(.system(size: 9, design: .monospaced))
+                                .foregroundStyle(.white.opacity(0.45))
                         }
                         .padding(12)
                         .background(Color.white.opacity(0.05))
@@ -175,6 +162,27 @@ struct MapMenuView: View {
         .sheet(isPresented: $showFolderSetup) {
             FolderSetupView {
                 showFolderSetup = false
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func packageSection(title: String, files: [String]) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title)
+                .font(.system(size: 9, weight: .bold, design: .monospaced))
+                .foregroundStyle(.white.opacity(0.65))
+            if files.isEmpty {
+                Text("No se encontraron archivos")
+                    .font(.system(size: 10))
+                    .foregroundStyle(.white.opacity(0.45))
+            } else {
+                ForEach(files, id: \.self) { file in
+                    HStack(spacing: 6) {
+                        Image(systemName: "doc.zipper").foregroundStyle(Color.orange)
+                        Text(file).font(.system(size: 9, design: .monospaced)).foregroundStyle(.white)
+                    }
+                }
             }
         }
     }
