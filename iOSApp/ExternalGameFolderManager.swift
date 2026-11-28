@@ -19,12 +19,12 @@ final class ExternalGameFolderManager: ObservableObject {
 
     var hasLinkedFolder: Bool { folderURL != nil }
 
-    /// Creates a writable import area inside this app's Documents container.
-    /// The folder is exposed in Files when document sharing is enabled in Info.plist.
+    /// Creates a writable BO1DATA import area inside this app's Documents container.
+    /// FastFiles are inventoried as metadata only; no proprietary package is executed.
     func createAppImportFolder() throws -> URL {
         let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-        let root = documents.appendingPathComponent("NightShiftImport", isDirectory: true)
-        for name in ["maps", "weapons", "textures", "sounds", "fastfiles", "ipaks"] {
+        let root = documents.appendingPathComponent("BO1DATA", isDirectory: true)
+        for name in ["maps", "weapons", "textures", "sounds", "fastfiles"] {
             try FileManager.default.createDirectory(
                 at: root.appendingPathComponent(name, isDirectory: true),
                 withIntermediateDirectories: true
