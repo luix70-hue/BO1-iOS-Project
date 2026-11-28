@@ -117,6 +117,7 @@ enum LowPolyMapScene {
 
         // Shared architectural finish for the connected multi-room layout.
         addWorldDetail(root, theme: theme)
+        addUltraDetail(root, mapID: mapID, theme: theme)
 
         // Simple perimeter lights; no expensive dynamic shadows on this tier.
         for x: Float in [-13, -7, 7, 13] {
