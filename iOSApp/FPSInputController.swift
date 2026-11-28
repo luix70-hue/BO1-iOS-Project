@@ -33,6 +33,7 @@ public final class FPSInputController: UIView {
     public var maximumLookDegreesPerPoint: CGFloat = 0.12
     public var joystickMaximumRadius: CGFloat = 58
     public var sprintLockEnabled = true
+    public var knifeEnabled = true
     public var contextInteractionEnabled = false
 
     private enum TouchRole {
@@ -56,6 +57,7 @@ public final class FPSInputController: UIView {
     private var leftFireTouch: ObjectIdentifier?
     private var adsTouch: ObjectIdentifier?
     private var sprintLocked = false
+    private var sprintStartZone = false
     private var activeCrouchAction: FPSControlAction = .crouch
     private var contextTouch: ObjectIdentifier?
     private var lastTouchPoints: [ObjectIdentifier: CGPoint] = [:]
@@ -150,9 +152,13 @@ public final class FPSInputController: UIView {
                 continue
             }
             if knifeRect(in: safe).contains(point) {
-                roles[id] = .knife
-                onAction?(.knife, true)
-                performKnife()
+                if knifeEnabled {
+                    roles[id] = .knife
+                    onAction?(.knife, true)
+                    performKnife()
+                } else {
+                    roles[id] = .look
+                }
                 continue
             }
 
@@ -161,7 +167,8 @@ public final class FPSInputController: UIView {
                 activeJoystick = id
                 joystickOrigin = point
                 joystickVector = .zero
-                sprintLocked = sprintLockEnabled && point.y < safe.minY + safe.height * 0.30
+                sprintStartZone = point.y < safe.minY + safe.height * 0.30
+                sprintLocked = sprintLockEnabled && sprintStartZone
                 updateMovement()
             } else if point.x >= safe.midX {
                 roles[id] = .look
@@ -238,6 +245,7 @@ public final class FPSInputController: UIView {
     }
 
     private func updateMovement() {
+        sprintLocked = sprintLockEnabled && (sprintStartZone || joystickVector.dy < -0.82)
         let forward = Float(-joystickVector.dy)
         let strafe = Float(joystickVector.dx)
         onMovement?(FPSMovementInput(forward: forward, strafe: strafe, sprinting: sprintLocked))
@@ -274,6 +282,7 @@ public final class FPSInputController: UIView {
                     activeJoystick = nil
                     joystickVector = .zero
                     sprintLocked = false
+                    sprintStartZone = false
                     updateMovement()
                 }
             case .some(.rightFire): endFire(right: true)
