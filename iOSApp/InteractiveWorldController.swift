@@ -152,6 +152,8 @@ public final class InteractiveWorldController {
         nodes.values.forEach { $0.removeFromParentNode() }
         displayedWeapon?.removeFromParentNode()
         displayedWeapon = nil
+        teddyBearNode?.removeFromParentNode()
+        teddyBearNode = nil
         nodes.removeAll(keepingCapacity: false)
         boxLid = nil
         sceneRoot = nil
