@@ -3,6 +3,8 @@ import SwiftUI
 struct FolderSetupView: View {
     @ObservedObject private var folderManager = ExternalGameFolderManager.shared
     @State private var showingFolderPicker = false
+    @State private var showingXbox360Picker = false
+    @ObservedObject private var xbox360Manager = Xbox360FolderManager.shared
     var onContinue: () -> Void
 
     private let folders = ["maps", "weapons", "textures", "sounds"]
@@ -34,6 +36,26 @@ struct FolderSetupView: View {
                         .background(Color.orange)
                         .foregroundStyle(.black)
                         .clipShape(RoundedRectangle(cornerRadius: 10))
+                }
+
+                Button {
+                    showingXbox360Picker = true
+                } label: {
+                    Label("Vincular carpeta Xbox 360 (.ff)", systemImage: "externaldrive.badge.plus")
+                        .font(.system(size: 13, weight: .bold))
+                        .frame(maxWidth: .infinity)
+                        .padding(13)
+                        .background(Color.white.opacity(0.10))
+                        .foregroundStyle(.white)
+                        .clipShape(RoundedRectangle(cornerRadius: 10))
+                }
+
+                if xbox360Manager.hasLinkedFolder {
+                    Text("Fastfiles detectados: " + (xbox360Manager.detectedFastFiles.isEmpty
+                        ? "ninguno"
+                        : xbox360Manager.detectedFastFiles.joined(separator: ", ")))
+                        .font(.system(size: 10, design: .monospaced))
+                        .foregroundStyle(.green)
                 }
 
                 VStack(spacing: 0) {
@@ -84,6 +106,13 @@ struct FolderSetupView: View {
             GameFolderDocumentPicker { url in
                 folderManager.acceptFolder(url)
                 showingFolderPicker = false
+            }
+            .ignoresSafeArea()
+        }
+        .sheet(isPresented: $showingXbox360Picker) {
+            Xbox360FolderPicker { url in
+                xbox360Manager.selectFolder(url)
+                showingXbox360Picker = false
             }
             .ignoresSafeArea()
         }
