@@ -309,8 +309,8 @@ struct Playable3DMapView: View {
         let isKino = map.id == "kino-der-toten"
         let nextX = camera.position.x + dx * 1.35
         let nextZ = camera.position.z + dz * 1.35
-        let x = min(max(nextX, isKino ? -9.7 : -30.5), isKino ? 9.7 : 30.5)
-        let z = min(max(nextZ, isKino ? -14.0 : -38.0), isKino ? 13.8 : 22.0)
+        let x = min(max(nextX, isKino ? -16.0 : -30.5), isKino ? 16.0 : 30.5)
+        let z = min(max(nextZ, isKino ? -14.0 : -38.0), isKino ? 40.0 : 22.0)
         guard isKino || canOccupy(x: x, z: z) else { return }
         camera.position = SCNVector3(x, camera.position.y, z)
     }
@@ -365,9 +365,9 @@ struct Playable3DMapView: View {
 
         let isKino = map.id == "kino-der-toten"
         var spawnPosition = SCNVector3(
-            Float.random(in: isKino ? -8...8 : -28...28),
+            Float.random(in: isKino ? -15...15 : -28...28),
             0,
-            Float.random(in: isKino ? -13 ... -7 : -36 ... 19)
+            Float.random(in: isKino ? -13 ... 38 : -36 ... 19)
         )
         if let camera = playerCamera() {
             var foundValidSpawn = false
