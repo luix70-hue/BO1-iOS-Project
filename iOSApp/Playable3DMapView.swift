@@ -24,6 +24,10 @@ struct Playable3DMapView: View {
     @State private var reserveAmmo = 120
     @State private var isReloading = false
     @State private var reloadClock: TimeInterval = 0
+    @State private var zombiesToSpawn = 0
+    @State private var isWaveIntermission = false
+    @State private var waveIntermissionClock: TimeInterval = 0
+    @State private var hasStarted = false
 
     init(map: ZombiesMapDefinition) {
         self.map = map
@@ -232,8 +236,17 @@ struct Playable3DMapView: View {
     }
 
     private func startIfNeeded() {
-        guard zombies.isEmpty else { return }
-        for _ in 0..<4 { spawnZombie() }
+        guard !hasStarted else { return }
+        hasStarted = true
+        beginWave()
+    }
+
+    private func beginWave() {
+        zombiesToSpawn = 6 + (round - 1) * 2
+        isWaveIntermission = false
+        waveIntermissionClock = 0
+        spawnClock = 0
+        status = "RONDA \\(round) · ELIMINA A TODOS"
     }
 
     private func spawnZombie() {
@@ -328,9 +341,25 @@ struct Playable3DMapView: View {
                 status = "CARGADOR LISTO"
             }
         }
-        if spawnClock >= max(1.5, 4.5 - Double(round) * 0.12) {
-            spawnClock = 0
-            spawnZombie()
+        if isWaveIntermission {
+            waveIntermissionClock += delta
+            if waveIntermissionClock >= 3.0 {
+                round += 1
+                beginWave()
+            }
+        } else if zombiesToSpawn > 0 && zombies.count < 10 {
+            if spawnClock >= max(1.5, 3.8 - Double(round) * 0.10) {
+                spawnClock = 0
+                spawnZombie()
+                zombiesToSpawn -= 1
+                if zombiesToSpawn == 0 {
+                    status = "ÚLTIMOS ZOMBIES DE LA RONDA"
+                }
+            }
+        } else if zombiesToSpawn == 0 && zombies.isEmpty {
+            isWaveIntermission = true
+            waveIntermissionClock = 0
+            status = "RONDA COMPLETADA · SIGUIENTE EN 3"
         }
 
         for zombie in zombies {
@@ -364,12 +393,16 @@ struct Playable3DMapView: View {
         reserveAmmo = 120
         isReloading = false
         reloadClock = 0
+        zombiesToSpawn = 0
+        isWaveIntermission = false
+        waveIntermissionClock = 0
+        hasStarted = true
         if let camera = playerCamera() {
             camera.position = map.id == "kino-der-toten"
                 ? SCNVector3(0, 2.2, 12.5)
                 : SCNVector3(0, 2.4, 14)
         }
-        for _ in 0..<4 { spawnZombie() }
+        beginWave()
     }
 }
 
