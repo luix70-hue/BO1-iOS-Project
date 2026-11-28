@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Displays a read-only inventory of user-provided .ff FastFiles.
+/// Read-only inventory of FF, SABS, SABL and other files in the linked folder.
 struct T6PackageInspectorView: View {
     let folderURL: URL
     @Environment(\.dismiss) private var dismiss
@@ -10,6 +10,9 @@ struct T6PackageInspectorView: View {
     @State private var activeFFSession: FastFilePackageSession?
     @State private var sessionStatus: String?
 
+    private func count(_ kind: String) -> Int {
+        records.filter { ($0["kind"] as? String) == kind }.count
+    }
     private var recognizedFFCount: Int {
         records.filter { ($0["headerStatus"] as? String ?? "").contains("MAGIC T6 RECONOCIDO") }.count
     }
@@ -20,41 +23,39 @@ struct T6PackageInspectorView: View {
                 Color(red: 0.025, green: 0.035, blue: 0.05).ignoresSafeArea()
                 Group {
                     if isScanning {
-                        ProgressView("Inspeccionando FastFiles…").tint(.orange).foregroundStyle(.white)
+                        ProgressView("Escaneando archivos…").tint(.orange).foregroundStyle(.white)
                     } else if let scanError {
                         Text(scanError).foregroundStyle(.red).padding()
                     } else {
                         List {
                             Section {
-                                HStack {
-                                    Label("\(records.count) archivos FF", systemImage: "doc.zipper")
-                                    Spacer()
-                                    Label("\(recognizedFFCount) cabeceras T6 reconocidas", systemImage: "checkmark.seal")
-                                        .foregroundStyle(.green)
-                                }
-                                .font(.system(size: 11, weight: .bold, design: .monospaced))
-                                .listRowBackground(Color.white.opacity(0.05))
+                                summaryRow("FF", count("FF"))
+                                summaryRow("SABS", count("SABS"))
+                                summaryRow("SABL", count("SABL"))
+                                summaryRow("Otros archivos", count("OTHER"))
+                                Label("\(recognizedFFCount) encabezados T6 reconocidos", systemImage: "checkmark.seal")
+                                    .foregroundStyle(.green)
+                                    .font(.system(size: 11, weight: .bold, design: .monospaced))
+                                    .listRowBackground(Color.white.opacity(0.05))
                             } header: {
-                                Text("INVENTARIO KINO · SOLO FF")
+                                Text("INVENTARIO BO1DATA")
                             }
 
                             if let sessionStatus {
-                                Section("SESIÓN FASTFILE") {
-                                    Text(sessionStatus)
-                                        .font(.system(size: 11, weight: .bold, design: .monospaced))
-                                        .foregroundStyle(.green)
-                                    Text("Abierto en modo de solo lectura. No ejecuta ni descodifica el contenido.")
+                                Section("SESIÓN FF") {
+                                    Text(sessionStatus).font(.caption.monospaced()).foregroundStyle(.green)
+                                    Text("Solo lectura: abrir no ejecuta ni descodifica el paquete.")
                                         .font(.caption2).foregroundStyle(.secondary)
                                 }
                             }
 
-                            Section {
+                            Section("ARCHIVOS DETECTADOS") {
                                 ForEach(Array(records.enumerated()), id: \.offset) { _, record in
                                     VStack(alignment: .leading, spacing: 5) {
                                         HStack {
-                                            Text("FF")
-                                                .font(.system(size: 9, weight: .black, design: .monospaced))
-                                                .foregroundStyle(.orange)
+                                            Text(record["kind"] as? String ?? "FILE")
+                                                .font(.system(size: 10, weight: .black, design: .monospaced))
+                                                .foregroundStyle(kindColor(record["kind"] as? String ?? "OTHER"))
                                             Spacer()
                                             Text(Self.byteCount(record["size"] as? NSNumber))
                                                 .font(.system(size: 9, design: .monospaced))
@@ -64,30 +65,29 @@ struct T6PackageInspectorView: View {
                                             .font(.system(size: 11, weight: .semibold))
                                             .foregroundStyle(.white)
                                             .textSelection(.enabled)
-                                        Text(record["headerStatus"] as? String ?? "ENCABEZADO SIN CLASIFICAR")
+                                        Text(record["headerStatus"] as? String ?? "SIN CLASIFICAR")
                                             .font(.system(size: 9, weight: .bold, design: .monospaced))
-                                            .foregroundStyle((record["headerStatus"] as? String ?? "").contains("RECONOCIDO") ? .green : .orange)
+                                            .foregroundStyle(.orange)
                                         Text("Header: \(record["signatureHex"] as? String ?? "no disponible")")
                                             .font(.system(size: 9, design: .monospaced))
-                                            .foregroundStyle(.white.opacity(0.5))
+                                            .foregroundStyle(.white.opacity(0.45))
                                             .textSelection(.enabled)
-                                        Button { openFastFile(record) } label: {
-                                            Label("Abrir FF en lectura", systemImage: "doc.text.magnifyingglass")
-                                                .font(.caption.weight(.semibold))
+                                        if (record["kind"] as? String) == "FF" {
+                                            Button { openFastFile(record) } label: {
+                                                Label("Abrir FF en lectura", systemImage: "doc.text.magnifyingglass")
+                                                    .font(.caption.weight(.semibold))
+                                            }.tint(.orange)
                                         }
-                                        .tint(.orange)
                                     }
                                     .listRowBackground(Color.white.opacity(0.05))
                                 }
-                            } header: {
-                                Text("FASTFILES DETECTADOS")
                             }
                         }
                         .scrollContentBackground(.hidden)
                     }
                 }
             }
-            .navigationTitle("Inspector FF")
+            .navigationTitle("Inspector de archivos")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
@@ -104,6 +104,24 @@ struct T6PackageInspectorView: View {
             .preferredColorScheme(.dark)
         }
         .task { scan() }
+    }
+
+    private func summaryRow(_ title: String, _ value: Int) -> some View {
+        HStack {
+            Text(title)
+            Spacer()
+            Text("\(value)").monospacedDigit().foregroundStyle(.orange)
+        }
+        .font(.system(size: 11, weight: .bold, design: .monospaced))
+        .listRowBackground(Color.white.opacity(0.05))
+    }
+
+    private func kindColor(_ kind: String) -> Color {
+        switch kind {
+        case "FF": return .orange
+        case "SABS", "SABL": return .cyan
+        default: return .secondary
+        }
     }
 
     private func openFastFile(_ record: [String: Any]) {
