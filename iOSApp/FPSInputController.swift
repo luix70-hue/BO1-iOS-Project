@@ -178,7 +178,7 @@ public final class FPSInputController: UIView {
             lastTouchPoints[id] = point
 
             switch roles[id] {
-            case .joystick:
+            case .some(.joystick):
                 let dx = point.x - joystickOrigin.x
                 let dy = point.y - joystickOrigin.y
                 let length = max(1, hypot(dx, dy))
@@ -186,7 +186,7 @@ public final class FPSInputController: UIView {
                 joystickVector = CGVector(dx: dx * scale / joystickMaximumRadius,
                                           dy: dy * scale / joystickMaximumRadius)
                 updateMovement()
-            case .look, .rightFire:
+            case .some(.look), .some(.rightFire):
                 applyLook(delta: CGPoint(x: point.x - previous.x, y: point.y - previous.y))
             default:
                 break
@@ -269,28 +269,28 @@ public final class FPSInputController: UIView {
         for touch in touches {
             let id = ObjectIdentifier(touch)
             switch roles.removeValue(forKey: id) {
-            case .joystick:
+            case .some(.joystick):
                 if activeJoystick == id {
                     activeJoystick = nil
                     joystickVector = .zero
                     sprintLocked = false
                     updateMovement()
                 }
-            case .rightFire: endFire(right: true)
-            case .leftFire: endFire(right: false)
-            case .ads:
+            case .some(.rightFire): endFire(right: true)
+            case .some(.leftFire): endFire(right: false)
+            case .some(.ads):
                 adsTouch = nil
                 weaponController?.setAiming(false)
                 onADSChanged?(false)
-            case .reload: if !cancelled { onAction?(.reload, false) }
-            case .jump: if !cancelled { onAction?(.jump, false) }
-            case .crouch:
+            case .some(.reload): if !cancelled { onAction?(.reload, false) }
+            case .some(.jump): if !cancelled { onAction?(.jump, false) }
+            case .some(.crouch):
                 onAction?(activeCrouchAction, false)
-            case .knife: onAction?(.knife, false)
-            case .context:
+            case .some(.knife): onAction?(.knife, false)
+            case .some(.context):
                 contextTouch = nil
                 onAction?(.interact, false)
-            case .look, .none: break
+            case .some(.look), .none: break
             }
             lastTouchPoints.removeValue(forKey: id)
         }
