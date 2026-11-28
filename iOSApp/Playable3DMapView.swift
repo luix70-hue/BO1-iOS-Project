@@ -20,6 +20,10 @@ struct Playable3DMapView: View {
     @State private var gameOver = false
     @State private var status = "SOBREVIVE"
     @State private var currentFPS = 0
+    @State private var magazineAmmo = 30
+    @State private var reserveAmmo = 120
+    @State private var isReloading = false
+    @State private var reloadClock: TimeInterval = 0
 
     init(map: ZombiesMapDefinition) {
         self.map = map
@@ -68,6 +72,7 @@ struct Playable3DMapView: View {
                     Label("\(health) HP", systemImage: "heart.fill").foregroundStyle(.red)
                     Label("\(points) PTS", systemImage: "circle.fill").foregroundStyle(.yellow)
                     Label("RONDA \(round)", systemImage: "flag.fill").foregroundStyle(.orange)
+                    Label("\(magazineAmmo)/\(reserveAmmo)", systemImage: "circle.grid.3x3.fill").foregroundStyle(.white)
                 }
                 .font(.system(size: 10, weight: .black, design: .monospaced))
                 .padding(.horizontal, 12)
@@ -112,19 +117,31 @@ struct Playable3DMapView: View {
 
                     Spacer()
 
-                    Button(action: shoot) {
-                        VStack(spacing: 5) {
-                            Image(systemName: "scope")
-                                .font(.system(size: 28, weight: .black))
-                            Text("DISPARAR")
+                    VStack(spacing: 8) {
+                        Button(action: reloadWeapon) {
+                            Label(isReloading ? "RECARGANDO" : "RECARGAR", systemImage: "arrow.clockwise")
                                 .font(.system(size: 9, weight: .black, design: .monospaced))
+                                .foregroundStyle(.white)
+                                .frame(width: 112, height: 34)
+                                .background(.black.opacity(0.78))
+                                .clipShape(RoundedRectangle(cornerRadius: 10))
                         }
-                        .foregroundStyle(.black)
-                        .frame(width: 94, height: 88)
-                        .background(.orange)
-                        .clipShape(RoundedRectangle(cornerRadius: 18))
+                        .disabled(gameOver || isReloading || reserveAmmo == 0 || magazineAmmo == 30)
+
+                        Button(action: shoot) {
+                            VStack(spacing: 5) {
+                                Image(systemName: "scope")
+                                    .font(.system(size: 28, weight: .black))
+                                Text("DISPARAR")
+                                    .font(.system(size: 9, weight: .black, design: .monospaced))
+                            }
+                            .foregroundStyle(.black)
+                            .frame(width: 94, height: 72)
+                            .background(.orange)
+                            .clipShape(RoundedRectangle(cornerRadius: 18))
+                        }
+                        .disabled(gameOver || isReloading || magazineAmmo == 0)
                     }
-                    .disabled(gameOver)
                 }
                 .padding(.horizontal, 18)
                 .padding(.bottom, 24)
@@ -258,12 +275,18 @@ struct Playable3DMapView: View {
     }
 
     private func shoot() {
-        guard !gameOver, let camera = playerCamera() else { return }
-        guard let target = zombies.min(by: { distance($0.position, camera.position) < distance($1.position, camera.position) }),
-              distance(target.position, camera.position) < 25 else {
-            status = "NO HAY OBJETIVO CERCA"
+        guard !gameOver, !isReloading, let camera = playerCamera() else { return }
+        guard magazineAmmo > 0 else {
+            status = "SIN MUNICIÓN · RECARGA"
             return
         }
+        guard let target = zombies.min(by: { distance($0.position, camera.position) < distance($1.position, camera.position) }),
+              distance(target.position, camera.position) < 25 else {
+            magazineAmmo -= 1
+            status = "DISPARO SIN IMPACTO"
+            return
+        }
+        magazineAmmo -= 1
         target.removeFromParentNode()
         zombies.removeAll { $0 === target }
         points += 100
@@ -276,6 +299,13 @@ struct Playable3DMapView: View {
         }
     }
 
+    private func reloadWeapon() {
+        guard !gameOver, !isReloading, reserveAmmo > 0, magazineAmmo < 30 else { return }
+        isReloading = true
+        reloadClock = 0
+        status = "RECARGANDO..."
+    }
+
     private func distance(_ a: SCNVector3, _ b: SCNVector3) -> Float {
         let dx = a.x - b.x
         let dz = a.z - b.z
@@ -286,6 +316,18 @@ struct Playable3DMapView: View {
         guard !gameOver, let camera = playerCamera() else { return }
         spawnClock += delta
         damageClock += delta
+        if isReloading {
+            reloadClock += delta
+            if reloadClock >= 1.6 {
+                let needed = 30 - magazineAmmo
+                let transferred = min(needed, reserveAmmo)
+                magazineAmmo += transferred
+                reserveAmmo -= transferred
+                isReloading = false
+                reloadClock = 0
+                status = "CARGADOR LISTO"
+            }
+        }
         if spawnClock >= max(1.5, 4.5 - Double(round) * 0.12) {
             spawnClock = 0
             spawnZombie()
@@ -318,6 +360,10 @@ struct Playable3DMapView: View {
         damageClock = 0
         gameOver = false
         status = "SOBREVIVE"
+        magazineAmmo = 30
+        reserveAmmo = 120
+        isReloading = false
+        reloadClock = 0
         if let camera = playerCamera() {
             camera.position = map.id == "kino-der-toten"
                 ? SCNVector3(0, 2.2, 12.5)
