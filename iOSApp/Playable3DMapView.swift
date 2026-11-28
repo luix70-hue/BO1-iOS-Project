@@ -649,8 +649,9 @@ struct Playable3DMapView: View {
 
     /// Moves enemies toward the player while sliding along walls instead of walking through them.
     private func advanceZombie(_ zombie: SCNNode, toward camera: SCNNode, delta: TimeInterval) {
-        let dx = camera.position.x - zombie.position.x
-        let dz = camera.position.z - zombie.position.z
+        let destination = monkeyBombPosition ?? camera.position
+        let dx = destination.x - zombie.position.x
+        let dz = destination.z - zombie.position.z
         let length = max(0.001, sqrt(dx * dx + dz * dz))
         let speed = min(0.22, 0.12 + Float(round) * 0.006)
         let step = speed * Float(min(max(delta, 0), 0.5))
