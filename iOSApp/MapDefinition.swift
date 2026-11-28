@@ -218,7 +218,11 @@ public final class MapManager {
             throw MapManagerError.doorNotFound
         }
         guard !unlockedDoorIDs.contains(doorID) else { throw MapManagerError.doorAlreadyUnlocked }
-        guard map.zones.contains(where: { $0.id == door.toZoneID }) else {
+        guard map.zones.contains(where: { $0.id == door.toZoneID }),
+              map.zones.contains(where: { $0.id == door.fromZoneID }) else {
+            throw MapManagerError.zoneNotFound
+        }
+        guard unlockedZoneIDs.contains(door.fromZoneID) else {
             throw MapManagerError.zoneNotFound
         }
         guard !door.requiresPower || powerIsOn else { throw MapManagerError.powerRequired }
