@@ -525,7 +525,7 @@ struct Playable3DMapView: View {
             return
         }
         claymoreCount -= 1
-        let mine = SCNNode(geometry: SCNBox(width: 0.48, height: 0.18, length: 0.22, chamferRadius: 0.04))
+        let mine = SCNNode(geometry: SCNBox(width: CGFloat(0.48), height: CGFloat(0.18), length: CGFloat(0.22), chamferRadius: CGFloat(0.04)))
         mine.name = "placedClaymore"
         mine.position = position
         mine.geometry?.firstMaterial?.diffuse.contents = UIColor.darkGray
