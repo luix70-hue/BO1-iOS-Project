@@ -4,6 +4,7 @@ import BO1Core
 
 struct MapMenuView: View {
     @State private var selectedMap: ZombiesMapDefinition?
+    @State private var showRemasterRenderer = false
 
     private let columns = [
         GridItem(.flexible(), spacing: 12),
@@ -27,6 +28,22 @@ struct MapMenuView: View {
                             .foregroundStyle(Color.orange)
                     }
                     .padding(.top, 28)
+
+                    Button {
+                        showRemasterRenderer = true
+                    } label: {
+                        HStack {
+                            Image(systemName: "cpu")
+                            Text("PROBAR RENDERER METAL · REMASTER ULTRA")
+                            Spacer()
+                            Image(systemName: "arrow.up.right")
+                        }
+                        .font(.system(size: 10, weight: .heavy, design: .monospaced))
+                        .foregroundStyle(.black)
+                        .padding(14)
+                        .background(Color.orange)
+                        .clipShape(RoundedRectangle(cornerRadius: 9))
+                    }
 
                     Text("SELECCIONA UN MAPA")
                         .font(.system(size: 12, weight: .bold, design: .monospaced))
@@ -79,6 +96,10 @@ struct MapMenuView: View {
         .preferredColorScheme(.dark)
         .fullScreenCover(item: $selectedMap) { map in
             Playable3DMapView(map: map)
+        }
+        .fullScreenCover(isPresented: $showRemasterRenderer) {
+            MetalMeshTestView()
+                .ignoresSafeArea()
         }
     }
 
