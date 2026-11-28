@@ -10,6 +10,8 @@ final class Xbox360FolderManager: ObservableObject {
     static let shared = Xbox360FolderManager()
     @Published private(set) var folderURL: URL?
     @Published private(set) var detectedFastFiles: [String] = []
+    @Published private(set) var detectedIPAKFiles: [String] = []
+    @Published private(set) var detectedAssetCount: Int = 0
     @Published private(set) var isoURL: URL?
     @Published private(set) var isoInspection: Xbox360ISOInspection?
 
@@ -37,6 +39,8 @@ final class Xbox360FolderManager: ObservableObject {
         guard url.startAccessingSecurityScopedResource() else {
             folderURL = nil
             detectedFastFiles = []
+            detectedIPAKFiles = []
+            detectedAssetCount = 0
             return
         }
         do {
@@ -49,6 +53,8 @@ final class Xbox360FolderManager: ObservableObject {
             url.stopAccessingSecurityScopedResource()
             folderURL = nil
             detectedFastFiles = []
+            detectedIPAKFiles = []
+            detectedAssetCount = 0
             print("Could not save Xbox 360 folder bookmark: \\(error)")
         }
     }
@@ -83,8 +89,14 @@ final class Xbox360FolderManager: ObservableObject {
             detectedFastFiles = Array(Set(inventory.records
                 .filter { $0.kind == .fastFile }
                 .map { $0.fileName.lowercased() })).sorted()
+            detectedIPAKFiles = Array(Set(inventory.records
+                .filter { $0.kind == .imagePackage }
+                .map { $0.fileName.lowercased() })).sorted()
+            detectedAssetCount = inventory.records.filter { $0.kind == .fastFile || $0.kind == .imagePackage }.count
         } catch {
             detectedFastFiles = []
+            detectedIPAKFiles = []
+            detectedAssetCount = 0
             print("Could not scan linked fastfile folder: \\(error)")
         }
     }
