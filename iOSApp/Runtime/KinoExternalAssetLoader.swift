@@ -19,6 +19,13 @@ enum KinoExternalAssetLoader {
     private static let maximumTextureCount = 128
     private static let maximumTextureBytes: Int64 = 32 * 1024 * 1024
 
+    private struct TextureSet {
+        var diffuse: URL?
+        var normal: URL?
+        var roughness: URL?
+        var metalness: URL?
+    }
+
     private struct PlacementManifest: Decodable {
         struct Entry: Decodable {
             let model: String
@@ -127,40 +134,60 @@ enum KinoExternalAssetLoader {
         node.position = SCNVector3(Float(column - 1) * 3.0, 0, Float(row) * -3.0 - 1.5)
     }
 
-    /// Matches external images to material names, e.g. "brick_albedo.png" to "brick".
-    /// Model-embedded or model-relative materials are left intact when no match exists.
-    private static func makeTextureIndex(_ files: [URL]) -> [String: URL] {
-        var index: [String: URL] = [:]
+    /// Matches PBR image suffixes to a material name, e.g. brick_normal.png to "brick".
+    /// Images without a recognized suffix are treated as diffuse/albedo maps.
+    private static func makeTextureIndex(_ files: [URL]) -> [String: TextureSet] {
+        var index: [String: TextureSet] = [:]
+        let suffixes: [(String, String)] = [
+            ("_base_color", "diffuse"), ("_basecolor", "diffuse"),
+            ("_albedo", "diffuse"), ("_diffuse", "diffuse"), ("_color", "diffuse"),
+            ("_normalmap", "normal"), ("_normal", "normal"),
+            ("_roughness", "roughness"), ("_rough", "roughness"),
+            ("_metalness", "metalness"), ("_metallic", "metalness"), ("_metal", "metalness")
+        ]
+
         for file in files {
             let stem = file.deletingPathExtension().lastPathComponent.lowercased()
-            index[stem] = file
-            for suffix in ["_albedo", "_diffuse", "_color", "_basecolor", "_base_color"] {
-                if stem.hasSuffix(suffix) {
-                    let base = String(stem.dropLast(suffix.count))
-                    if !base.isEmpty { index[base] = file }
-                }
+                .replacingOccurrences(of: " ", with: "_")
+                .replacingOccurrences(of: "-", with: "_")
+            var base = stem
+            var channel = "diffuse"
+            if let match = suffixes.first(where: { stem.hasSuffix($0.0) }) {
+                base = String(stem.dropLast(match.0.count))
+                channel = match.1
             }
+            guard !base.isEmpty else { continue }
+            var set = index[base] ?? TextureSet()
+            switch channel {
+            case "normal": set.normal = file
+            case "roughness": set.roughness = file
+            case "metalness": set.metalness = file
+            default: set.diffuse = file
+            }
+            index[base] = set
         }
         return index
     }
 
-    private static func applyMatchingTextures(in root: SCNNode, index: [String: URL]) -> Int {
+    private static func applyMatchingTextures(in root: SCNNode, index: [String: TextureSet]) -> Int {
         guard !index.isEmpty else { return 0 }
         var applied = 0
         root.enumerateChildNodes { node, _ in
             guard let materials = node.geometry?.materials else { return }
             for material in materials {
                 guard let name = material.name?.lowercased(), !name.isEmpty else { continue }
-                let key = name
-                    .replacingOccurrences(of: " ", with: "_")
+                let key = name.replacingOccurrences(of: " ", with: "_")
                     .replacingOccurrences(of: "-", with: "_")
-                guard let textureURL = index[key] else { continue }
-                material.diffuse.contents = textureURL
-                applied += 1
+                guard let textures = index[key] else { continue }
+                if let url = textures.diffuse { material.diffuse.contents = url; applied += 1 }
+                if let url = textures.normal { material.normal.contents = url; applied += 1 }
+                if let url = textures.roughness { material.roughness.contents = url; applied += 1 }
+                if let url = textures.metalness { material.metalness.contents = url; applied += 1 }
             }
         }
         return applied
     }
+
 
     private static func filesRecursively(in directory: URL) throws -> [URL] {
         var isDirectory: ObjCBool = false
