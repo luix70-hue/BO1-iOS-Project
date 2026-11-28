@@ -4,6 +4,7 @@ struct FolderSetupView: View {
     @ObservedObject private var folderManager = ExternalGameFolderManager.shared
     @State private var showingFolderPicker = false
     @State private var showingXbox360Picker = false
+    @State private var showingISOPicker = false
     @ObservedObject private var xbox360Manager = Xbox360FolderManager.shared
     var onContinue: () -> Void
 
@@ -50,12 +51,34 @@ struct FolderSetupView: View {
                         .clipShape(RoundedRectangle(cornerRadius: 10))
                 }
 
+                Button {
+                    showingISOPicker = true
+                } label: {
+                    Label("Vincular imagen Xbox 360 (.iso)", systemImage: "opticaldisc")
+                        .font(.system(size: 13, weight: .bold))
+                        .frame(maxWidth: .infinity)
+                        .padding(13)
+                        .background(Color.white.opacity(0.10))
+                        .foregroundStyle(.white)
+                        .clipShape(RoundedRectangle(cornerRadius: 10))
+                }
+
                 if xbox360Manager.hasLinkedFolder {
-                    Text("Fastfiles detectados: " + (xbox360Manager.detectedFastFiles.isEmpty
+                    Text("Fastfiles en carpeta: " + (xbox360Manager.detectedFastFiles.isEmpty
                         ? "ninguno"
                         : xbox360Manager.detectedFastFiles.joined(separator: ", ")))
                         .font(.system(size: 10, design: .monospaced))
                         .foregroundStyle(.green)
+                }
+                if let iso = xbox360Manager.isoInspection {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("ISO VINCULADO: " + iso.fileName)
+                        Text(String(format: "%.2f GB · sectores de %d bytes", Double(iso.byteCount) / 1_000_000_000, iso.sectorSize))
+                        Text("Solo se leyó una pequeña cabecera; aún no se indexan archivos internos.")
+                            .foregroundStyle(.white.opacity(0.55))
+                    }
+                    .font(.system(size: 10, design: .monospaced))
+                    .foregroundStyle(.green)
                 }
 
                 VStack(spacing: 0) {
@@ -113,6 +136,13 @@ struct FolderSetupView: View {
             Xbox360FolderPicker { url in
                 xbox360Manager.selectFolder(url)
                 showingXbox360Picker = false
+            }
+            .ignoresSafeArea()
+        }
+        .sheet(isPresented: $showingISOPicker) {
+            Xbox360ISOPicker { url in
+                xbox360Manager.selectISO(url)
+                showingISOPicker = false
             }
             .ignoresSafeArea()
         }
