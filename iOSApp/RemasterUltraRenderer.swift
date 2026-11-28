@@ -112,7 +112,8 @@ final class RemasterUltraRenderer: NSObject, MTKViewDelegate {
                 let sum = normalSums[index]
                 let n = simd_length_squared(sum) > 1e-7 ? simd_normalize(sum) : SIMD3<Float>(0, 1, 0)
                 let p = SIMD3<Float>(v.position.x, v.position.y, v.position.z)
-                let tangent = simd_normalize(SIMD3<Float>(1, 0, 0) - n * n.x)
+                let tangentSeed = abs(n.x) < 0.85 ? SIMD3<Float>(1, 0, 0) : SIMD3<Float>(0, 0, 1)
+                let tangent = simd_normalize(tangentSeed - n * simd_dot(tangentSeed, n))
                 return GPUVertex(
                     position: SIMD4(p.x, p.y, p.z, 1),
                     color: SIMD4(v.color.x, v.color.y, v.color.z, 1),
@@ -322,9 +323,9 @@ final class RemasterUltraRenderer: NSObject, MTKViewDelegate {
 
         let aspect = Float(max(view.drawableSize.width, 1) / max(view.drawableSize.height, 1))
         let vp = matrixFromCore(camera.viewProjectionMatrix(aspectRatio: aspect))
-        let lightVP = matrix_identity_float4x4 // Replace with scene-bounds directional-light orthographic VP.
+        let lightVP = directionalLightViewProjection()
         let model = matrix_identity_float4x4
-        let uniforms = SceneUniforms(
+        var uniforms = SceneUniforms(
             model: model, viewProjection: vp, lightViewProjection: lightVP,
             cameraFogDensity: SIMD4(camera.position.x, camera.position.y, camera.position.z, 0.018),
             lightDirectionAmbient: SIMD4(-0.35, -0.82, -0.44, 0.8),
@@ -342,7 +343,7 @@ final class RemasterUltraRenderer: NSObject, MTKViewDelegate {
         if let enc = command.makeRenderCommandEncoder(descriptor: shadowPass) {
             enc.setRenderPipelineState(shadowPipeline)
             enc.setDepthStencilState(depthState)
-            enc.setVertexBytes([uniforms], length: MemoryLayout<SceneUniforms>.stride, index: 1)
+            enc.setVertexBytes(&uniforms, length: MemoryLayout<SceneUniforms>.stride, index: 1)
             for mesh in meshes {
                 enc.setVertexBuffer(mesh.vertices, offset: 0, index: 0)
                 enc.drawIndexedPrimitives(type: .triangle, indexCount: mesh.indexCount,
@@ -367,7 +368,7 @@ final class RemasterUltraRenderer: NSObject, MTKViewDelegate {
             enc.setRenderPipelineState(scenePipeline)
             enc.setDepthStencilState(depthState)
             enc.setVertexBytes([uniforms], length: MemoryLayout<SceneUniforms>.stride, index: 1)
-            enc.setFragmentBytes(&uniformsCopy(uniforms), length: MemoryLayout<SceneUniforms>.stride, index: 1)
+            enc.setFragmentBytes(&uniforms, length: MemoryLayout<SceneUniforms>.stride, index: 1)
             enc.setFragmentBytes(&material, length: MemoryLayout<MaterialUniforms>.stride, index: 2)
             enc.setFragmentTexture(albedoTexture, index: 0)
             enc.setFragmentTexture(normalTexture, index: 1)
@@ -433,6 +434,19 @@ final class RemasterUltraRenderer: NSObject, MTKViewDelegate {
         command.commit()
     }
 
-    // Swift does not allow taking an inout reference to a temporary value.
-    private func uniformsCopy(_ value: SceneUniforms) -> SceneUniforms { value }
+    private func directionalLightViewProjection() -> simd_float4x4 {
+        let direction = Vector3(x: -0.35, y: -0.82, z: -0.44).normalized()
+        let target = camera.position
+        let eye = target - direction * 35
+        let view = Matrix4x4.lookAt(eye: eye, target: target, up: Vector3(x: 0, y: 1, z: 0))
+        let left: Float = -28, right: Float = 28, bottom: Float = -28, top: Float = 28
+        let near: Float = 0.1, far: Float = 90
+        let projection = Matrix4x4([
+            2/(right-left), 0, 0, -(right+left)/(right-left),
+            0, 2/(top-bottom), 0, -(top+bottom)/(top-bottom),
+            0, 0, 1/(near-far), near/(near-far),
+            0, 0, 0, 1
+        ])
+        return matrixFromCore(projection * view)
+    }
 }
