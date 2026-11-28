@@ -134,13 +134,13 @@ public final class InteractiveWorldController {
             displayedWeapon = item
             _ = weapon
         }
-        if case .teddyBear = mysteryBox.phase {
+        if case .teddyBear = mysteryBox.phase, teddyBearNode == nil {
             let bear = SCNNode(geometry: SCNSphere(radius: 0.2))
             bear.name = "nightShiftInteractive_teddyPlaceholder"
             bear.geometry?.firstMaterial = material(.systemBrown)
             bear.position = SCNVector3(mysteryBox.boxPosition.x, 1.25, mysteryBox.boxPosition.z)
             sceneRoot?.addChildNode(bear)
-            bear.runAction(.sequence([.wait(duration: 2), .removeFromParentNode()]))
+            teddyBearNode = bear
         }
         let target = SCNVector3(mysteryBox.boxPosition.x, 0.55, mysteryBox.boxPosition.z)
         nodes[.mysteryBox]?.position = target
