@@ -8,22 +8,21 @@
         const auto records = t6::T6Loader::scanFolder(path.UTF8String ?: "");
         NSMutableArray<NSDictionary<NSString *, id> *> *result =
             [NSMutableArray arrayWithCapacity:records.size()];
-
         for (const auto& record : records) {
-            NSString *kind = record.kind == t6::PackageKind::fastFile
-                ? @"FF" : (record.kind == t6::PackageKind::imagePackage ? @"IPAK" : @"OTHER");
-            NSString *relativePath = [NSString stringWithUTF8String:record.relativePath.c_str()] ?: @"";
-            NSString *extension = [NSString stringWithUTF8String:record.extension.c_str()] ?: @"";
-            NSString *signature = [NSString stringWithUTF8String:record.signatureHex.c_str()] ?: @"";
-            NSString *text = [NSString stringWithUTF8String:record.signatureText.c_str()] ?: @"";
-
+            NSString *kind = @"OTHER";
+            switch (record.kind) {
+                case t6::PackageKind::fastFile: kind = @"FF"; break;
+                case t6::PackageKind::soundBank: kind = @"SABS"; break;
+                case t6::PackageKind::soundLookup: kind = @"SABL"; break;
+                case t6::PackageKind::other: break;
+            }
             [result addObject:@{
-                @"path": relativePath,
+                @"path": [NSString stringWithUTF8String:record.relativePath.c_str()] ?: @"",
                 @"kind": kind,
-                @"extension": extension,
+                @"extension": [NSString stringWithUTF8String:record.extension.c_str()] ?: @"",
                 @"size": @(record.fileSize),
-                @"signatureHex": signature,
-                @"signatureText": text,
+                @"signatureHex": [NSString stringWithUTF8String:record.signatureHex.c_str()] ?: @"",
+                @"signatureText": [NSString stringWithUTF8String:record.signatureText.c_str()] ?: @"",
                 @"headerStatus": [NSString stringWithUTF8String:record.headerStatus.c_str()] ?: @""
             }];
         }
@@ -32,5 +31,4 @@
         return @[@{@"error": @"No se pudo completar la inspección."}];
     }
 }
-
 @end
