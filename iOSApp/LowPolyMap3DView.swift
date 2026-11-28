@@ -534,7 +534,7 @@ enum LowPolyMapScene {
                 let y = CGFloat((index * 61 + 29) % 127)
                 let radius = CGFloat(index % 4 == 0 ? 1.25 : 0.65)
                 UIColor(white: index.isMultiple(of: 2) ? 0.39 : 0.61, alpha: 0.42).setFill()
-                context.fillEllipse(in: CGRect(x: x, y: y, width: radius * 2, height: radius * 2))
+                UIBezierPath(ovalIn: CGRect(x: x, y: y, width: radius * 2, height: radius * 2)).fill()
             }
             for index in 0..<18 {
                 let y = CGFloat((index * 23 + 7) % 128)
@@ -555,8 +555,8 @@ enum LowPolyMapScene {
         value.lightingModel = .physicallyBased
         value.roughness.contents = 0.78
         value.metalness.contents = 0.10
-        value.bump.contents = surfaceBumpTexture
-        value.bump.intensity = 0.12
+        value.normal.contents = surfaceBumpTexture
+        value.normal.intensity = 0.12
         value.isDoubleSided = true
         return value
     }
