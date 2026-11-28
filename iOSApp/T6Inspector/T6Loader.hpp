@@ -13,6 +13,7 @@ struct PackageRecord {
     std::string extension;
     std::string signatureHex;
     std::string signatureText;
+    std::string headerStatus;
     uint64_t fileSize = 0;
     PackageKind kind = PackageKind::other;
 };
