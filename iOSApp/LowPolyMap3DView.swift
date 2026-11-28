@@ -66,7 +66,7 @@ enum LowPolyMapScene {
         scene.background.contents = theme.sky
         scene.fogColor = theme.sky
         scene.fogStartDistance = 22
-        scene.fogEndDistance = 55
+        scene.fogEndDistance = 68
         let root = scene.rootNode
 
         // A broad 3x3 network of original rooms linked by corridors.
@@ -139,9 +139,9 @@ enum LowPolyMapScene {
         light.type = .directional
         light.intensity = 850
         light.castsShadow = true
-        light.shadowRadius = 4
-        light.shadowSampleCount = 4
-        light.shadowMapSize = CGSize(width: 1024, height: 1024)
+        light.shadowRadius = 2.5
+        light.shadowSampleCount = 16
+        light.shadowMapSize = CGSize(width: 2048, height: 2048)
         light.color = UIColor(white: 1, alpha: 1)
         key.light = light
         key.eulerAngles = SCNVector3(-Float.pi / 3, Float.pi / 4, 0)
@@ -305,8 +305,8 @@ enum LowPolyMapScene {
         for node in root.childNodes where node.geometry != nil {
             for surface in node.geometry?.materials ?? [] {
                 surface.lightingModel = .physicallyBased
-                surface.roughness.contents = 0.74
-                surface.metalness.contents = 0.10
+                surface.roughness.contents = 0.58
+                surface.metalness.contents = 0.16
             }
         }
     }
