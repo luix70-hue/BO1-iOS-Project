@@ -384,6 +384,7 @@ enum KinoRemasteredScene {
 
         // Original, project-authored ruined cinema courtyard beyond the theater entrance.
         addRuinedCourtyard(root)
+        KinoMaterialLibrary.apply(to: scene)
 
         return scene
     }
