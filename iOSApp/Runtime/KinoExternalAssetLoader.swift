@@ -4,6 +4,7 @@ import SceneKit
 struct KinoExternalAssetLoadResult {
     let modelsLoaded: Int
     let texturesFound: Int
+    let texturesApplied: Int
     let modelsSkipped: Int
 }
 
@@ -25,9 +26,12 @@ enum KinoExternalAssetLoader {
         let textureFiles = (try? filesRecursively(in: texturesURL).filter {
             supportedTextures.contains($0.pathExtension.lowercased())
         }) ?? []
+        let textureIndex = makeTextureIndex(textureFiles)
 
         var loadedCount = 0
         var skippedCount = 0
+        var appliedTextureCount = 0
+
         for file in modelFiles.prefix(maximumModelCount) {
             do {
                 let values = try file.resourceValues(forKeys: [.fileSizeKey])
@@ -49,6 +53,8 @@ enum KinoExternalAssetLoader {
                     skippedCount += 1
                     continue
                 }
+
+                appliedTextureCount += applyMatchingTextures(in: container, index: textureIndex)
                 scene.rootNode.addChildNode(container)
                 loadedCount += 1
             } catch {
@@ -61,8 +67,44 @@ enum KinoExternalAssetLoader {
         return KinoExternalAssetLoadResult(
             modelsLoaded: loadedCount,
             texturesFound: textureFiles.count,
+            texturesApplied: appliedTextureCount,
             modelsSkipped: skippedCount
         )
+    }
+
+    /// Matches external images to material names, e.g. "brick_albedo.png" to "brick".
+    /// Model-embedded or model-relative materials are left intact when no match exists.
+    private static func makeTextureIndex(_ files: [URL]) -> [String: URL] {
+        var index: [String: URL] = [:]
+        for file in files {
+            let stem = file.deletingPathExtension().lastPathComponent.lowercased()
+            index[stem] = file
+            for suffix in ["_albedo", "_diffuse", "_color", "_basecolor", "_base_color"] {
+                if stem.hasSuffix(suffix) {
+                    let base = String(stem.dropLast(suffix.count))
+                    if !base.isEmpty { index[base] = file }
+                }
+            }
+        }
+        return index
+    }
+
+    private static func applyMatchingTextures(in root: SCNNode, index: [String: URL]) -> Int {
+        guard !index.isEmpty else { return 0 }
+        var applied = 0
+        root.enumerateChildNodes { node, _ in
+            guard let materials = node.geometry?.materials else { return }
+            for material in materials {
+                guard let name = material.name?.lowercased(), !name.isEmpty else { continue }
+                let key = name
+                    .replacingOccurrences(of: " ", with: "_")
+                    .replacingOccurrences(of: "-", with: "_")
+                guard let textureURL = index[key] else { continue }
+                material.diffuse.contents = textureURL
+                applied += 1
+            }
+        }
+        return applied
     }
 
     private static func filesRecursively(in directory: URL) throws -> [URL] {
