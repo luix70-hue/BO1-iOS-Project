@@ -11,6 +11,7 @@ final class ExternalGameFolderManager: ObservableObject {
     @Published private(set) var detectedMaps: [String] = []
 
     private let bookmarkKey = "ExternalGameFolderManager.securityScopedBookmark"
+    private let importDirectories: Set<String> = ["maps", "weapons", "textures", "sounds", "fastfiles"]
     private var isAccessingFolder = false
 
     private init() {
@@ -70,7 +71,7 @@ final class ExternalGameFolderManager: ObservableObject {
     func urlForSound(_ filename: String) -> URL? { fileURL(filename, in: "sounds") }
 
     func fileCount(in directory: String) -> Int {
-        guard let root = folderURL else { return 0 }
+        guard importDirectories.contains(directory), let root = folderURL else { return 0 }
         let folder = root.appendingPathComponent(directory, isDirectory: true)
         return (try? FileManager.default.contentsOfDirectory(
             at: folder,
@@ -98,7 +99,8 @@ final class ExternalGameFolderManager: ObservableObject {
     }
 
     private func fileURL(_ filename: String, in directory: String) -> URL? {
-        guard !filename.isEmpty,
+        guard importDirectories.contains(directory),
+              !filename.isEmpty,
               !filename.contains("/"),
               !filename.contains(".."),
               let root = folderURL else { return nil }
