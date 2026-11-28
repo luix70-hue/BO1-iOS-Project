@@ -343,6 +343,10 @@ private struct GameSceneView: UIViewRepresentable {
         view.scene = scene
         view.pointOfView = pointOfView
         view.backgroundColor = .black
+        // Use the iPhone's native pixel density (12 mini landscape is 2340x1080).
+        let nativeScale = view.window?.screen.nativeScale ?? UIScreen.main.nativeScale
+        view.contentScaleFactor = nativeScale
+        view.layer.contentsScale = nativeScale
         view.autoenablesDefaultLighting = true
         view.antialiasingMode = .multisampling4X
         view.preferredFramesPerSecond = 60
