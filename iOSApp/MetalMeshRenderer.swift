@@ -10,6 +10,7 @@ final class MetalMeshRenderer: NSObject, MTKViewDelegate {
     private struct GPUVertex {
         var position: SIMD4<Float>
         var color: SIMD4<Float>
+        var normal: SIMD4<Float>
     }
 
     private let commandQueue: MTLCommandQueue
@@ -31,10 +32,34 @@ final class MetalMeshRenderer: NSObject, MTKViewDelegate {
         var indexCounts: [Int] = []
 
         for mesh in level.geometries {
-            let vertices = mesh.vertices.map {
-                GPUVertex(
-                    position: SIMD4($0.position.x, $0.position.y, $0.position.z, 1),
-                    color: SIMD4($0.color.x, $0.color.y, $0.color.z, 1)
+            var normalSums = Array(repeating: SIMD3<Float>(repeating: 0), count: mesh.vertices.count)
+            for triangleStart in stride(from: 0, through: mesh.indices.count - 3, by: 3) {
+                let ia = Int(mesh.indices[triangleStart])
+                let ib = Int(mesh.indices[triangleStart + 1])
+                let ic = Int(mesh.indices[triangleStart + 2])
+                let a = mesh.vertices[ia].position
+                let b = mesh.vertices[ib].position
+                let d = mesh.vertices[ic].position
+                let edgeA = SIMD3<Float>(b.x - a.x, b.y - a.y, b.z - a.z)
+                let edgeB = SIMD3<Float>(d.x - a.x, d.y - a.y, d.z - a.z)
+                let faceNormal = simd_cross(edgeA, edgeB)
+                if simd_length_squared(faceNormal) > 0.000001 {
+                    let unitNormal = simd_normalize(faceNormal)
+                    normalSums[ia] += unitNormal
+                    normalSums[ib] += unitNormal
+                    normalSums[ic] += unitNormal
+                }
+            }
+
+            let vertices = mesh.vertices.enumerated().map { index, vertex in
+                let sum = normalSums[index]
+                let normal = simd_length_squared(sum) > 0.000001
+                    ? simd_normalize(sum)
+                    : SIMD3<Float>(0, 1, 0)
+                return GPUVertex(
+                    position: SIMD4(vertex.position.x, vertex.position.y, vertex.position.z, 1),
+                    color: SIMD4(vertex.color.x, vertex.color.y, vertex.color.z, 1),
+                    normal: SIMD4(normal.x, normal.y, normal.z, 0)
                 )
             }
             guard !vertices.isEmpty, !mesh.indices.isEmpty,
@@ -59,11 +84,13 @@ final class MetalMeshRenderer: NSObject, MTKViewDelegate {
         struct VertexIn {
             float4 position [[attribute(0)]];
             float4 color [[attribute(1)]];
+            float4 normal [[attribute(2)]];
         };
 
         struct VertexOut {
             float4 position [[position]];
             float4 color;
+            float3 normal;
         };
 
         struct Uniforms {
@@ -77,11 +104,15 @@ final class MetalMeshRenderer: NSObject, MTKViewDelegate {
             VertexOut out;
             out.position = uniforms.mvp * in.position;
             out.color = in.color;
+            out.normal = in.normal.xyz;
             return out;
         }
 
         fragment float4 meshFragment(VertexOut in [[stage_in]]) {
-            return in.color;
+            float3 lightDirection = normalize(float3(-0.35, 0.82, 0.44));
+            float diffuse = max(dot(normalize(in.normal), lightDirection), 0.0);
+            float illumination = 0.24 + 0.76 * diffuse;
+            return float4(in.color.rgb * illumination, in.color.a);
         }
         """
 
@@ -103,6 +134,9 @@ final class MetalMeshRenderer: NSObject, MTKViewDelegate {
             vertexDescriptor.attributes[1].format = .float4
             vertexDescriptor.attributes[1].offset = MemoryLayout<SIMD4<Float>>.stride
             vertexDescriptor.attributes[1].bufferIndex = 0
+            vertexDescriptor.attributes[2].format = .float4
+            vertexDescriptor.attributes[2].offset = MemoryLayout<SIMD4<Float>>.stride * 2
+            vertexDescriptor.attributes[2].bufferIndex = 0
             vertexDescriptor.layouts[0].stride = MemoryLayout<GPUVertex>.stride
             descriptor.vertexDescriptor = vertexDescriptor
 
