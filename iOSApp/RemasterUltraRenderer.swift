@@ -237,13 +237,25 @@ final class RemasterUltraRenderer: NSObject, MTKViewDelegate {
         let d = MTLTextureDescriptor()
         d.textureType = .typeCube
         d.pixelFormat = .rgba8Unorm
-        d.width = 1; d.height = 1; d.mipmapLevelCount = 1
+        d.width = 64; d.height = 64; d.mipmapLevelCount = 7
         d.storageMode = .shared; d.usage = .shaderRead
         guard let t = device.makeTexture(descriptor: d) else { return nil }
-        var pixel = SIMD4<UInt8>(100, 115, 140, 255)
-        for face in 0..<6 {
-            t.replace(region: MTLRegionMake2D(0, 0, 1, 1), mipmapLevel: 0,
-                      slice: face, withBytes: &pixel, bytesPerRow: 4, bytesPerImage: 4)
+        for level in 0..<7 {
+            let side = max(1, 64 >> level)
+            let pixel = [UInt8](repeating: 100, count: side * side * 4)
+            var rgba = pixel
+            for i in stride(from: 0, to: rgba.count, by: 4) {
+                rgba[i] = 100; rgba[i+1] = 115; rgba[i+2] = 140; rgba[i+3] = 255
+            }
+            for face in 0..<6 {
+                rgba.withUnsafeBytes { bytes in
+                    if let base = bytes.baseAddress {
+                        t.replace(region: MTLRegionMake2D(0, 0, side, side),
+                                  mipmapLevel: level, slice: face, withBytes: base,
+                                  bytesPerRow: side * 4, bytesPerImage: side * side * 4)
+                    }
+                }
+            }
         }
         return t
     }
