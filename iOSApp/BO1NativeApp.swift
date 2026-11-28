@@ -3,25 +3,16 @@ import MetalKit
 
 @main
 struct BO1NativeApp: App {
-    @StateObject private var folderManager = ExternalGameFolderManager.shared
-    @State private var enteredWithoutFolder = false
-
     var body: some Scene {
         WindowGroup {
-            Group {
-                if folderManager.hasLinkedFolder || enteredWithoutFolder {
-                    MapMenuView()
-                } else {
-                    FolderSetupView {
-                        enteredWithoutFolder = true
-                    }
-                }
-            }
+            MapMenuView()
         }
     }
 }
 
 struct MetalMeshTestView: UIViewRepresentable {
+    @AppStorage("targetFPS") private var targetFPS = 60
+
     func makeCoordinator() -> Coordinator {
         Coordinator()
     }
@@ -31,7 +22,7 @@ struct MetalMeshTestView: UIViewRepresentable {
         view.device = MTLCreateSystemDefaultDevice()
         view.clearColor = MTLClearColor(red: 0.025, green: 0.035, blue: 0.05, alpha: 1)
         view.colorPixelFormat = .bgra8Unorm
-        view.preferredFramesPerSecond = 30
+        view.preferredFramesPerSecond = targetFPS
         view.isPaused = false
         view.enableSetNeedsDisplay = false
 
@@ -48,10 +39,11 @@ struct MetalMeshTestView: UIViewRepresentable {
         return view
     }
 
-    func updateUIView(_ uiView: MTKView, context: Context) {}
+    func updateUIView(_ uiView: MTKView, context: Context) {
+        uiView.preferredFramesPerSecond = targetFPS
+    }
 
     final class Coordinator: NSObject {
-        // Keep the renderer alive for as long as the MTKView uses it.
         var renderer: RemasterUltraRenderer?
 
         @objc func handlePan(_ recognizer: UIPanGestureRecognizer) {
