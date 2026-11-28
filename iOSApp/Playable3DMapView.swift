@@ -431,6 +431,42 @@ private struct GameSceneView: UIViewRepresentable {
     func updateUIView(_ view: SCNView, context: Context) {
         if view.scene !== scene { view.scene = scene }
         if view.pointOfView !== pointOfView { view.pointOfView = pointOfView }
+        applyAdaptiveQuality(to: view, measuredFPS: fps)
+    }
+
+    /// Trades a little pixel density for steadier frame pacing when the scene gets heavy.
+    private func applyAdaptiveQuality(to view: SCNView, measuredFPS: Int) {
+        guard measuredFPS > 0 else { return }
+        let nativeScale = view.window?.screen.nativeScale ?? UIScreen.main.nativeScale
+        let renderScale: CGFloat
+        let antialiasing: SCNAntialiasingMode
+        let frameRate: Int
+
+        if measuredFPS >= 55 {
+            renderScale = 1.0
+            antialiasing = .multisampling2X
+            frameRate = 60
+        } else if measuredFPS >= 40 {
+            renderScale = 0.85
+            antialiasing = .none
+            frameRate = 30
+        } else {
+            renderScale = 0.70
+            antialiasing = .none
+            frameRate = 30
+        }
+
+        let targetScale = nativeScale * renderScale
+        if abs(view.contentScaleFactor - targetScale) > 0.03 {
+            view.contentScaleFactor = targetScale
+            view.layer.contentsScale = targetScale
+        }
+        if view.antialiasingMode != antialiasing {
+            view.antialiasingMode = antialiasing
+        }
+        if view.preferredFramesPerSecond != frameRate {
+            view.preferredFramesPerSecond = frameRate
+        }
     }
 
     final class Coordinator: NSObject, SCNSceneRendererDelegate {
