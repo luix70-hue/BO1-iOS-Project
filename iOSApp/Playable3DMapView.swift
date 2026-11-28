@@ -417,10 +417,10 @@ private struct GameSceneView: UIViewRepresentable {
         view.backgroundColor = .black
         // Use the iPhone's native pixel density (12 mini landscape is 2340x1080).
         let nativeScale = view.window?.screen.nativeScale ?? UIScreen.main.nativeScale
-        view.contentScaleFactor = nativeScale
-        view.layer.contentsScale = nativeScale
+        view.contentScaleFactor = nativeScale * 0.85
+        view.layer.contentsScale = nativeScale * 0.85
         view.autoenablesDefaultLighting = true
-        view.antialiasingMode = .multisampling4X
+        view.antialiasingMode = .none
         view.preferredFramesPerSecond = 60
         view.rendersContinuously = true
         view.isPlaying = true
@@ -431,44 +431,32 @@ private struct GameSceneView: UIViewRepresentable {
     func updateUIView(_ view: SCNView, context: Context) {
         if view.scene !== scene { view.scene = scene }
         if view.pointOfView !== pointOfView { view.pointOfView = pointOfView }
-        applyAdaptiveQuality(to: view, measuredFPS: fps)
-    }
-
-    /// Trades a little pixel density for steadier frame pacing when the scene gets heavy.
-    private func applyAdaptiveQuality(to view: SCNView, measuredFPS: Int) {
-        guard measuredFPS > 0 else { return }
-        let nativeScale = view.window?.screen.nativeScale ?? UIScreen.main.nativeScale
-        let renderScale: CGFloat
-        let antialiasing: SCNAntialiasingMode
-
-        if measuredFPS >= 55 {
-            renderScale = 1.0
-            antialiasing = .multisampling2X
-        } else if measuredFPS >= 40 {
-            renderScale = 0.85
-            antialiasing = .none
-        } else {
-            renderScale = 0.70
-            antialiasing = .none
-        }
-
-        let targetScale = nativeScale * renderScale
-        if abs(view.contentScaleFactor - targetScale) > 0.03 {
-            view.contentScaleFactor = targetScale
-            view.layer.contentsScale = targetScale
-        }
-        if view.antialiasingMode != antialiasing {
-            view.antialiasingMode = antialiasing
-        }
+        context.coordinator.updateQuality(to: view, measuredFPS: fps)
     }
 
     final class Coordinator: NSObject, SCNSceneRendererDelegate {
         private let onFPS: (Int) -> Void
         private var sampleStart: TimeInterval = 0
         private var frameCount = 0
+        private var qualityController = AdaptiveQualityController()
+        private var appliedQuality: RenderQualitySettings?
 
         init(onFPS: @escaping (Int) -> Void) {
             self.onFPS = onFPS
+        }
+
+        func updateQuality(to view: SCNView, measuredFPS: Int) {
+            guard measuredFPS > 0 else { return }
+            let settings = qualityController.record(measuredFPS: measuredFPS)
+            guard settings != appliedQuality else { return }
+            appliedQuality = settings
+
+            let nativeScale = view.window?.screen.nativeScale ?? UIScreen.main.nativeScale
+            let targetScale = nativeScale * CGFloat(settings.renderScale)
+            view.contentScaleFactor = targetScale
+            view.layer.contentsScale = targetScale
+            view.antialiasingMode = settings.antialiasingSampleCount >= 2 ? .multisampling2X : .none
+            view.preferredFramesPerSecond = settings.preferredFramesPerSecond
         }
 
         func renderer(_ renderer: SCNSceneRenderer, updateAtTime time: TimeInterval) {
