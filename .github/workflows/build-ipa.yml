@@ -3,7 +3,7 @@ name: Build iOS IPA
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, experimental/xbox360-edition]
     paths:
       - "iOSApp/**"
       - "scripts/**"
@@ -54,7 +54,12 @@ jobs:
           mkdir -p build/ipa/Payload
           cp -R "$APP_PATH" build/ipa/Payload/
           cd build/ipa
-          /usr/bin/zip -r ../BO1NativeResearch-unsigned.ipa Payload
+          /usr/bin/zip -qry ../BO1NativeResearch-unsigned.ipa Payload
+          cd ..
+          test -s BO1NativeResearch-unsigned.ipa
+          /usr/bin/unzip -t BO1NativeResearch-unsigned.ipa
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "ipa/Payload/BO1 Native Research.app/Info.plist"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "ipa/Payload/BO1 Native Research.app/Info.plist"
 
       - name: Upload unsigned IPA artifact
         uses: actions/upload-artifact@v4
