@@ -30,14 +30,12 @@ public enum MeshBatchBuilder {
         var batches: [MeshGeometry] = []
         var vertices: [MeshVertex] = []
         var indices: [UInt16] = []
-        var remap: [ObjectIdentifier: [Int: UInt16]] = [:]
 
         func finishBatch() {
             guard !indices.isEmpty else { return }
             batches.append(MeshGeometry(vertices: vertices, indices: indices))
             vertices.removeAll(keepingCapacity: true)
             indices.removeAll(keepingCapacity: true)
-            remap.removeAll(keepingCapacity: true)
         }
 
         for instance in instances {
@@ -55,9 +53,7 @@ public enum MeshBatchBuilder {
             }
 
             // A per-instance remap avoids duplicating shared triangle vertices.
-            let instanceToken = ObjectIdentifier(MeshInstanceBox())
             var localMap: [Int: UInt16] = [:]
-            _ = instanceToken
 
             for triangleStart in stride(from: 0, through: mesh.indices.count - 3, by: 3) {
                 let sourceIndices = [
@@ -92,6 +88,3 @@ public enum MeshBatchBuilder {
         return batches
     }
 }
-
-// Unique identity helper is intentionally private to this batching implementation.
-private final class MeshInstanceBox {}
