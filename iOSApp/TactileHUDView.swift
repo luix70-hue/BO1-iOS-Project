@@ -90,7 +90,7 @@ public struct TactileHUDView: View {
                 FPSButtonGlyph(symbol: "arrow.up", title: "SALTAR", size: 58)
                     .position(x: safeMinX + safeWidth * 0.68, y: safeMinY + safeHeight * 0.27)
                     .allowsHitTesting(false)
-                FPSButtonGlyph(symbol: "figure.crouch", title: "AGACHAR", size: 58)
+                FPSButtonGlyph(symbol: "arrow.down", title: "AGACHAR", size: 58)
                     .position(x: safeMinX + safeWidth * 0.78, y: safeMinY + safeHeight * 0.44)
                     .allowsHitTesting(false)
                 FPSButtonGlyph(symbol: "hand.raised.fill", title: "CUCHILLO", size: 58)
@@ -113,9 +113,13 @@ public struct TactileHUDView: View {
         .preferredColorScheme(.dark)
         .onAppear {
             inputController.contextInteractionEnabled = state.contextualPrompt != nil
+            inputController.knifeEnabled = state.knifeAvailable
         }
         .onChange(of: state.contextualPrompt) { prompt in
             inputController.contextInteractionEnabled = prompt != nil
+        }
+        .onChange(of: state.knifeAvailable) { available in
+            inputController.knifeEnabled = available
         }
     }
 }
