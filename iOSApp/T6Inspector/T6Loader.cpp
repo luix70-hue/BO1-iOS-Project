@@ -96,6 +96,7 @@ bool inspectOne(const fs::path& path, const fs::path& root, PackageRecord& out) 
                                             : "MAGIC T6 RECONOCIDO")
                 : "MAGIC NO RECONOCIDO";
         }
+    }
 
     ::close(fd);
     return true;
