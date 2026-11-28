@@ -119,15 +119,23 @@ fragment half4 remasterFragment(
     return half4(color, half(texel.a));
 }
 
-vertex float4 fullscreenVertex(uint id [[vertex_id]]) {
+struct PostVaryings {
+    float4 position [[position]];
+    float2 uv;
+};
+vertex PostVaryings fullscreenVertex(uint id [[vertex_id]]) {
     constexpr float2 p[3] = {float2(-1,-1),float2(3,-1),float2(-1,3)};
-    return float4(p[id],0,1);
+    constexpr float2 t[3] = {float2(0,1),float2(2,1),float2(0,-1)};
+    PostVaryings o;
+    o.position = float4(p[id],0,1);
+    o.uv = t[id];
+    return o;
 }
-fragment float4 acesFragment(float4 position [[position]],
+fragment float4 acesFragment(PostVaryings in [[stage_in]],
                              texture2d<half> hdr [[texture(0)]],
                              texture2d<half> bloom [[texture(1)]],
                              sampler s [[sampler(0)]]) {
-    float2 uv = position.xy / float2(hdr.get_width(), hdr.get_height());
+    float2 uv = in.uv;
     half3 c = hdr.sample(s,uv).rgb + bloom.sample(s,uv).rgb*0.65h;
     half3 mapped = saturate((c*(2.51h*c+0.03h))/(c*(2.43h*c+0.59h)+0.14h));
     mapped = pow(mapped, half3(1.0h/2.2h));
