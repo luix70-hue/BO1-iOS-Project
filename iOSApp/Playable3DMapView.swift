@@ -237,7 +237,8 @@ struct Playable3DMapView: View {
             }
         }
         .preferredColorScheme(.dark)
-        .onAppear { startIfNeeded() }\n        .onDisappear { worldController.unloadMap() }
+        .onAppear { startIfNeeded() }
+        .onDisappear { worldController.unloadMap() }
         .onReceive(Timer.publish(every: 1.0 / 30.0, on: .main, in: .common).autoconnect()) { _ in
             let steps = simulationClock.advance(realDelta: 1.0 / 30.0)
             for _ in 0..<steps {
@@ -445,7 +446,8 @@ struct Playable3DMapView: View {
         return sqrt(dx * dx + dz * dz)
     }
 
-    private func updateGame(delta: TimeInterval) {\n        if map.id == "kino-der-toten" { worldController.update(deltaTime: Float(delta)) }
+    private func updateGame(delta: TimeInterval) {
+        if map.id == "kino-der-toten" { worldController.update(deltaTime: Float(delta)) }
         guard !gameOver, let camera = playerCamera() else { return }
         spawnClock += delta
         damageClock += delta
