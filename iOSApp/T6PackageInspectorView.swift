@@ -9,6 +9,8 @@ struct T6PackageInspectorView: View {
     @State private var records: [[String: Any]] = []
     @State private var isScanning = true
     @State private var scanError: String?
+    @State private var activeFFSession: FastFilePackageSession?
+    @State private var sessionStatus: String?
 
     private var fastFileCount: Int {
         records.filter { ($0["kind"] as? String) == "FF" }.count
@@ -52,6 +54,17 @@ struct T6PackageInspectorView: View {
                                 Text("INVENTARIO")
                             }
 
+                            if let sessionStatus {
+                                Section("SESIÓN FF") {
+                                    Text(sessionStatus)
+                                        .font(.system(size: 11, weight: .bold, design: .monospaced))
+                                        .foregroundStyle(.green)
+                                    Text("Abierto como paquete de solo lectura. Sus bytes no se ejecutan ni se decodifican.")
+                                        .font(.caption2)
+                                        .foregroundStyle(.secondary)
+                                }
+                            }
+
                             Section {
                                 ForEach(Array(records.enumerated()), id: \.offset) { _, record in
                                     VStack(alignment: .leading, spacing: 5) {
@@ -75,6 +88,15 @@ struct T6PackageInspectorView: View {
                                             .font(.system(size: 9, design: .monospaced))
                                             .foregroundStyle(.white.opacity(0.5))
                                             .textSelection(.enabled)
+                                        if (record["kind"] as? String) == "FF" {
+                                            Button {
+                                                openFastFile(record)
+                                            } label: {
+                                                Label("Abrir paquete en lectura", systemImage: "folder.badge.gearshape")
+                                                    .font(.caption.weight(.semibold))
+                                            }
+                                            .tint(.orange)
+                                        }
                                     }
                                     .listRowBackground(Color.white.opacity(0.05))
                                 }
@@ -90,7 +112,11 @@ struct T6PackageInspectorView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button("Cerrar") { dismiss() }
+                    Button("Cerrar") {
+                        activeFFSession?.close()
+                        activeFFSession = nil
+                        dismiss()
+                    }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Revisar") { scan() }
@@ -100,6 +126,22 @@ struct T6PackageInspectorView: View {
             .preferredColorScheme(.dark)
         }
         .task { scan() }
+    }
+
+    private func openFastFile(_ record: [String: Any]) {
+        guard let relativePath = record["path"] as? String else { return }
+        let fileURL = folderURL.appendingPathComponent(relativePath).standardizedFileURL
+        do {
+            activeFFSession?.close()
+            let session = try FastFilePackageSession.open(url: fileURL)
+            activeFFSession = session
+            let magic = session.hasRecognizedT6Magic ? "MAGIC T6 reconocido" : "MAGIC no reconocido"
+            let size = ByteCountFormatter.string(fromByteCount: Int64(session.fileSize), countStyle: .file)
+            sessionStatus = "ABIERTO: \(fileURL.lastPathComponent) · \(magic) · \(size)"
+        } catch {
+            sessionStatus = nil
+            scanError = error.localizedDescription
+        }
     }
 
     private func scan() {
