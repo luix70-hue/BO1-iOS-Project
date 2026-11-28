@@ -18,6 +18,7 @@ struct Playable3DMapView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var scene: SCNScene
     @State private var zombies: [SCNNode] = []
+    @State private var zombieHealth: [ObjectIdentifier: Int] = [:]
     @State private var health = 100
     @State private var points = 500
     @State private var round = 1
@@ -285,8 +286,7 @@ struct Playable3DMapView: View {
         let zombie = SCNNode()
         zombie.name = "prototypeZombie"
         // Enemies become tougher as rounds progress, rather than disappearing on one hit.
-        zombie.userData = NSMutableDictionary()
-        zombie.userData?["health"] = min(5, 2 + (round - 1) / 4)
+        zombieHealth[ObjectIdentifier(zombie)] = min(5, 2 + (round - 1) / 4)
         let body = SCNCapsule(capRadius: 0.38, height: 1.35)
         body.firstMaterial = zombieMaterial(UIColor(red: 0.25, green: 0.39, blue: 0.23, alpha: 1))
         let bodyNode = SCNNode(geometry: body)
@@ -369,13 +369,15 @@ struct Playable3DMapView: View {
             return
         }
 
-        let remainingHealth = max(0, (target.userData?["health"] as? Int ?? 1) - 1)
-        target.userData?["health"] = remainingHealth
+        let targetID = ObjectIdentifier(target)
+        let remainingHealth = max(0, (zombieHealth[targetID] ?? 1) - 1)
+        zombieHealth[targetID] = remainingHealth
         points += 10
 
         if remainingHealth == 0 {
             target.removeFromParentNode()
             zombies.removeAll { $0 === target }
+            zombieHealth.removeValue(forKey: targetID)
             points += 90
             status = "ZOMBIE ELIMINADO · +100"
         } else {
@@ -470,6 +472,7 @@ struct Playable3DMapView: View {
     private func restart() {
         for zombie in zombies { zombie.removeFromParentNode() }
         zombies.removeAll()
+        zombieHealth.removeAll()
         health = 100
         points = 500
         round = 1
