@@ -4,6 +4,13 @@ import UIKit
 import Combine
 import BO1Core
 
+private struct CollisionRect {
+    let minX: Float
+    let maxX: Float
+    let minZ: Float
+    let maxZ: Float
+}
+
 /// Shared first-person 3D survival prototype for all ten map selections.
 /// Every map uses an ultra-detail original 3D environment; Kino gets the dedicated cinematic tier.
 struct Playable3DMapView: View {
@@ -28,6 +35,7 @@ struct Playable3DMapView: View {
     @State private var waveIntermissionClock: TimeInterval = 0
     @State private var hasStarted = false
     @State private var simulationClock = FixedStepClock()
+    private let collisionBounds: [CollisionRect]
 
     init(map: ZombiesMapDefinition) {
         self.map = map
@@ -35,6 +43,38 @@ struct Playable3DMapView: View {
             ? KinoRemasteredScene.make()
             : LowPolyMapScene.make(mapID: map.id)
         _scene = State(initialValue: builtScene)
+
+        var cachedBounds: [CollisionRect] = []
+        builtScene.rootNode.enumerateChildNodes { node, _ in
+            guard let name = node.name,
+                  name.hasPrefix("roomWall") || name.hasPrefix("outerBoundary")
+                    || name.hasPrefix("doorJamb") || name.hasPrefix("zonePillar"),
+                  let geometry = node.geometry else { return }
+            let bounds = geometry.boundingBox
+            let xs: [Float] = [bounds.min.x, bounds.max.x]
+            let ys: [Float] = [bounds.min.y, bounds.max.y]
+            let zs: [Float] = [bounds.min.z, bounds.max.z]
+            var minX = Float.greatestFiniteMagnitude
+            var maxX = -Float.greatestFiniteMagnitude
+            var minZ = Float.greatestFiniteMagnitude
+            var maxZ = -Float.greatestFiniteMagnitude
+            for x in xs {
+                for y in ys {
+                    for z in zs {
+                        let world = node.convertPosition(SCNVector3(x, y, z), to: builtScene.rootNode)
+                        minX = min(minX, world.x)
+                        maxX = max(maxX, world.x)
+                        minZ = min(minZ, world.z)
+                        maxZ = max(maxZ, world.z)
+                    }
+                }
+            }
+            cachedBounds.append(CollisionRect(
+                minX: minX - 0.42, maxX: maxX + 0.42,
+                minZ: minZ - 0.42, maxZ: maxZ + 0.42
+            ))
+        }
+        collisionBounds = cachedBounds
     }
 
     private var cameraName: String {
@@ -218,24 +258,12 @@ struct Playable3DMapView: View {
     }
 
     /// Prevents walking through room walls, door jambs, pillars or the outer shell.
+    /// Tests against precomputed world-space bounds; avoids traversing the scene graph per enemy tick.
     private func canOccupy(x: Float, z: Float) -> Bool {
-        var blocked = false
-        scene.rootNode.enumerateChildNodes { node, stop in
-            guard let name = node.name,
-                  name.hasPrefix("roomWall") || name.hasPrefix("outerBoundary")
-                    || name.hasPrefix("doorJamb") || name.hasPrefix("zonePillar"),
-                  let geometry = node.geometry else { return }
-            let bounds = geometry.boundingBox
-            let minX = node.position.x + bounds.min.x - 0.42
-            let maxX = node.position.x + bounds.max.x + 0.42
-            let minZ = node.position.z + bounds.min.z - 0.42
-            let maxZ = node.position.z + bounds.max.z + 0.42
-            if x >= minX && x <= maxX && z >= minZ && z <= maxZ {
-                blocked = true
-                stop.pointee = true
-            }
+        !collisionBounds.contains { bounds in
+            x >= bounds.minX && x <= bounds.maxX
+                && z >= bounds.minZ && z <= bounds.maxZ
         }
-        return !blocked
     }
 
     private func startIfNeeded() {
