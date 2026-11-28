@@ -31,6 +31,7 @@ final class ExternalGameFolderManager: ObservableObject {
             )
         }
         stopAccessingFolder()
+        UserDefaults.standard.removeObject(forKey: bookmarkKey)
         folderURL = root
         detectedMaps = []
         refreshDetectedMaps()
