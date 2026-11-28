@@ -6,6 +6,7 @@ struct MapMenuView: View {
     @State private var selectedMap: ZombiesMapDefinition?
     @State private var showRemasterRenderer = false
     @State private var showFolderSetup = false
+    @ObservedObject private var xbox360Manager = Xbox360FolderManager.shared
 
     private let columns = [
         GridItem(.flexible(), spacing: 12),
@@ -60,6 +61,35 @@ struct MapMenuView: View {
                         .padding(14)
                         .background(Color.orange)
                         .clipShape(RoundedRectangle(cornerRadius: 9))
+                    }
+
+                    if xbox360Manager.hasLinkedFolder {
+                        VStack(alignment: .leading, spacing: 7) {
+                            Text("FASTFILES XBOX 360 DETECTADOS")
+                                .font(.system(size: 10, weight: .bold, design: .monospaced))
+                                .foregroundStyle(Color.orange)
+                            if xbox360Manager.detectedFastFiles.isEmpty {
+                                Text("No se encontraron los archivos .ff conocidos en la raíz seleccionada.")
+                                    .font(.system(size: 11))
+                                    .foregroundStyle(.white.opacity(0.55))
+                            } else {
+                                ForEach(xbox360Manager.detectedFastFiles, id: \.self) { filename in
+                                    HStack {
+                                        Image(systemName: "doc.zipper")
+                                            .foregroundStyle(Color.orange)
+                                        Text(xbox360Manager.displayName(for: filename))
+                                            .foregroundStyle(.white)
+                                        Spacer()
+                                        Text(filename)
+                                            .font(.system(size: 9, design: .monospaced))
+                                            .foregroundStyle(.white.opacity(0.45))
+                                    }
+                                }
+                            }
+                        }
+                        .padding(12)
+                        .background(Color.white.opacity(0.05))
+                        .clipShape(RoundedRectangle(cornerRadius: 10))
                     }
 
                     Text("SELECCIONA UN MAPA")
