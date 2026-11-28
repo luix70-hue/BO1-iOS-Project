@@ -81,7 +81,7 @@ public struct TactileHUDView: View {
                 FPSButtonGlyph(symbol: "scope", title: "ADS", size: 62)
                     .position(x: width * 0.78, y: height - safe.bottom - 125)
                     .allowsHitTesting(false)
-                FPSButtonGlyph(symbol: "figure跳", title: "SALTAR", size: 58)
+                FPSButtonGlyph(symbol: "arrow.up", title: "SALTAR", size: 58)
                     .position(x: width * 0.68, y: height - safe.bottom - 250)
                     .allowsHitTesting(false)
                 FPSButtonGlyph(symbol: "figure.crouch", title: "AGACHAR", size: 58)
@@ -105,6 +105,30 @@ public struct TactileHUDView: View {
         }
         .ignoresSafeArea()
         .preferredColorScheme(.dark)
+    }
+}
+
+/// Place the Metal view and transparent touch HUD in the same SwiftUI coordinate space.
+/// Example: FPSMetalHUDContainer(metalContent: MetalMeshTestView(), state: hudState,
+///                              inputController: inputController)
+public struct FPSMetalHUDContainer<MetalContent: View>: View {
+    private let metalContent: MetalContent
+    private let state: TactileHUDState
+    private let inputController: FPSInputController
+
+    public init(metalContent: MetalContent, state: TactileHUDState,
+                inputController: FPSInputController) {
+        self.metalContent = metalContent
+        self.state = state
+        self.inputController = inputController
+    }
+
+    public var body: some View {
+        ZStack {
+            metalContent
+            TactileHUDView(state: state, inputController: inputController)
+        }
+        .ignoresSafeArea()
     }
 }
 
