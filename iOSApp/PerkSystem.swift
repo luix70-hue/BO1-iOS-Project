@@ -107,6 +107,13 @@ public struct PlayerPerkState: Sendable {
         return .purchased(perk)
     }
 
+    @discardableResult
+    public mutating func spendPoints(_ amount: Int) -> Bool {
+        guard amount >= 0, points >= amount else { return false }
+        points -= amount
+        return true
+    }
+
     public mutating func awardPoints(_ amount: Int) {
         points = max(0, points + amount)
     }
