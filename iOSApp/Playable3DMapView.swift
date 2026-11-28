@@ -27,6 +27,7 @@ struct Playable3DMapView: View {
     @State private var isWaveIntermission = false
     @State private var waveIntermissionClock: TimeInterval = 0
     @State private var hasStarted = false
+    @State private var simulationClock = FixedStepClock()
 
     init(map: ZombiesMapDefinition) {
         self.map = map
@@ -178,8 +179,11 @@ struct Playable3DMapView: View {
         }
         .preferredColorScheme(.dark)
         .onAppear { startIfNeeded() }
-        .onReceive(Timer.publish(every: 0.25, on: .main, in: .common).autoconnect()) { _ in
-            updateGame(delta: 0.25)
+        .onReceive(Timer.publish(every: 1.0 / 30.0, on: .main, in: .common).autoconnect()) { _ in
+            let steps = simulationClock.advance(realDelta: 1.0 / 30.0)
+            for _ in 0..<steps {
+                updateGame(delta: simulationClock.stepDuration)
+            }
         }
     }
 
@@ -453,6 +457,7 @@ struct Playable3DMapView: View {
         isWaveIntermission = false
         waveIntermissionClock = 0
         hasStarted = true
+        simulationClock.reset()
         if let camera = playerCamera() {
             camera.position = map.id == "kino-der-toten"
                 ? SCNVector3(0, 2.2, 12.5)
