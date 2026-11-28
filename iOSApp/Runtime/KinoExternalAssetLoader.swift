@@ -18,9 +18,9 @@ enum KinoExternalAssetLoader {
         let modelFiles = try files(in: mapsURL).filter {
             supportedModels.contains($0.pathExtension.lowercased())
         }
-        let textureFiles = (try? files(in: texturesURL))?.filter {
-            supportedTextures.contains($0.pathExtension.lowercased()
-        } ?? []
+        let textureFiles = (try? files(in: texturesURL).filter {
+            supportedTextures.contains($0.pathExtension.lowercased())
+        }) ?? []
 
         var loadedCount = 0
         for file in modelFiles {
