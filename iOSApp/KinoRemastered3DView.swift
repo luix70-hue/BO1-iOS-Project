@@ -5,6 +5,7 @@ import SceneKit
 /// Uses procedural geometry; it does not contain extracted BO1 map assets.
 struct KinoRemastered3DView: View {
     @Environment(\.dismiss) private var dismiss
+    @State private var assetLoadStatus = "ASSETS EXTERNOS: BUSCANDO"
     private let scene: SCNScene = {
         let scene = KinoRemasteredScene.make()
         InteractiveWorldController.installVisuals(in: scene)
@@ -50,12 +51,24 @@ struct KinoRemastered3DView: View {
                 HStack {
                     Label("ESCENARIO 3D", systemImage: "cube.transparent")
                     Spacer()
-                    Text("ARRASTRA PARA EXPLORAR")
+                    Text(assetLoadStatus)
                 }
                 .font(.system(size: 9, weight: .bold, design: .monospaced))
                 .foregroundStyle(.white.opacity(0.8))
                 .padding(12)
                 .background(.black.opacity(0.65))
+            }
+        }
+        .task {
+            guard let folder = ExternalGameFolderManager.shared.folderURL else {
+                assetLoadStatus = "VINCULA TU CARPETA DE ASSETS"
+                return
+            }
+            do {
+                let result = try KinoExternalAssetLoader.load(from: folder, into: scene)
+                assetLoadStatus = "MODELOS: \(result.modelsLoaded) · TEXTURAS: \(result.texturesFound)"
+            } catch {
+                assetLoadStatus = "SIN MODELOS COMPATIBLES: \(error.localizedDescription)"
             }
         }
         .preferredColorScheme(.dark)
