@@ -396,7 +396,7 @@ enum KinoRemasteredScene {
                        size: SCNVector3(width, Float(height), 0.65),
                        color: section.isMultiple(of: 2) ? plaster : darkStone)
                 for brick in 0..<3 {
-                    let debris = SCNNode(geometry: SCNBox(width: 0.9, height: 0.32, length: 0.72, chamferRadius: 0.03))
+                    let debris = SCNNode(geometry: SCNBox(width: CGFloat(0.9), height: CGFloat(0.32), length: CGFloat(0.72), chamferRadius: CGFloat(0.03)))
                     debris.position = SCNVector3(side * (13.5 + Float(brick) * 0.8), 0.16, z + Float(brick) * 0.75)
                     debris.eulerAngles.y = Float(brick) * 0.23
                     debris.geometry?.firstMaterial = material(rust)
