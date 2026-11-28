@@ -496,11 +496,42 @@ enum LowPolyMapScene {
         node.geometry?.firstMaterial = material(color)
         root.addChildNode(node)
     }
+    /// Reusable fine-grain bump texture adds surface breakup without adding thousands of polygons.
+    private static let surfaceBumpTexture: UIImage = {
+        let size = CGSize(width: 128, height: 128)
+        let renderer = UIGraphicsImageRenderer(size: size)
+        return renderer.image { context in
+            UIColor(white: 0.5, alpha: 1).setFill()
+            context.fill(CGRect(origin: .zero, size: size))
+            // Deterministic concrete grain: tiny pits and faint worn streaks.
+            for index in 0..<420 {
+                let x = CGFloat((index * 37 + 13) % 127)
+                let y = CGFloat((index * 61 + 29) % 127)
+                let radius = CGFloat(index % 4 == 0 ? 1.25 : 0.65)
+                UIColor(white: index.isMultiple(of: 2) ? 0.39 : 0.61, alpha: 0.42).setFill()
+                context.fillEllipse(in: CGRect(x: x, y: y, width: radius * 2, height: radius * 2))
+            }
+            for index in 0..<18 {
+                let y = CGFloat((index * 23 + 7) % 128)
+                let path = UIBezierPath()
+                path.move(to: CGPoint(x: 0, y: y))
+                path.addLine(to: CGPoint(x: 128, y: y + CGFloat(index % 3 - 1) * 1.5))
+                UIColor(white: 0.44, alpha: 0.18).setStroke()
+                path.lineWidth = 0.6
+                path.stroke()
+            }
+        }
+    }()
+
     private static func material(_ color: UIColor, emissive: Bool = false) -> SCNMaterial {
         let value = SCNMaterial()
         value.diffuse.contents = color
         value.emission.contents = emissive ? color : UIColor.black
-        value.lightingModel = .lambert
+        value.lightingModel = .physicallyBased
+        value.roughness.contents = 0.78
+        value.metalness.contents = 0.10
+        value.bump.contents = surfaceBumpTexture
+        value.bump.intensity = 0.12
         value.isDoubleSided = true
         return value
     }
