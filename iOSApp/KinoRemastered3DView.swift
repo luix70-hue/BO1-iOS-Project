@@ -6,6 +6,9 @@ import SceneKit
 struct KinoRemastered3DView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var assetLoadStatus = "ASSETS EXTERNOS: BUSCANDO"
+    @State private var audioStatus = "AUDIO: BUSCANDO"
+    @State private var audioFiles: [URL] = []
+    @State private var audioRuntime = KinoAudioRuntime()
     private let scene: SCNScene = {
         let scene = KinoRemasteredScene.make()
         InteractiveWorldController.installVisuals(in: scene)
@@ -48,27 +51,57 @@ struct KinoRemastered3DView: View {
 
                 Spacer()
 
-                HStack {
-                    Label("ESCENARIO 3D", systemImage: "cube.transparent")
-                    Spacer()
-                    Text(assetLoadStatus)
+                VStack(alignment: .leading, spacing: 7) {
+                    HStack {
+                        Label("ESCENARIO 3D", systemImage: "cube.transparent")
+                        Spacer()
+                        Text(assetLoadStatus).lineLimit(1)
+                    }
+                    HStack(spacing: 12) {
+                        Text(audioStatus).lineLimit(1)
+                        Spacer()
+                        Button("PROBAR AUDIO") {
+                            guard let first = audioFiles.first else { return }
+                            do {
+                                try audioRuntime.play(first)
+                                audioStatus = "REPRODUCIENDO: \(first.lastPathComponent)"
+                            } catch {
+                                audioStatus = "ERROR AUDIO: \(error.localizedDescription)"
+                            }
+                        }
+                        .disabled(audioFiles.isEmpty)
+                        Button("DETENER") {
+                            audioRuntime.stop()
+                            audioStatus = "AUDIO DETENIDO"
+                        }
+                    }
                 }
                 .font(.system(size: 9, weight: .bold, design: .monospaced))
                 .foregroundStyle(.white.opacity(0.8))
                 .padding(12)
-                .background(.black.opacity(0.65))
+                .background(.black.opacity(0.72))
             }
         }
         .task {
             guard let folder = ExternalGameFolderManager.shared.folderURL else {
                 assetLoadStatus = "VINCULA TU CARPETA DE ASSETS"
+                audioStatus = "AUDIO: SIN CARPETA"
                 return
             }
+
             do {
                 let result = try KinoExternalAssetLoader.load(from: folder, into: scene)
-                assetLoadStatus = "MOD: \(result.modelsLoaded) · TEX: \(result.texturesApplied)/\(result.texturesFound) · TEX OMIT: \(result.texturesSkipped) · MOD OMIT: \(result.modelsSkipped)"
+                assetLoadStatus = "MOD: \(result.modelsLoaded) · TEX: \(result.texturesApplied)/\(result.texturesFound)"
             } catch {
-                assetLoadStatus = "SIN MODELOS COMPATIBLES: \(error.localizedDescription)"
+                assetLoadStatus = "MODELOS/TEXTURAS: \(error.localizedDescription)"
+            }
+
+            do {
+                let inventory = try audioRuntime.inventory(folder: folder)
+                audioFiles = inventory.playableFiles
+                audioStatus = "AUDIO COMPATIBLE: \(inventory.playableFiles.count) · SABS: \(inventory.opaqueSABSFiles.count) · SABL: \(inventory.opaqueSABLFiles.count)"
+            } catch {
+                audioStatus = "AUDIO: \(error.localizedDescription)"
             }
         }
         .preferredColorScheme(.dark)
