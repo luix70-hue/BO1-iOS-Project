@@ -5,6 +5,7 @@ struct KinoExternalAssetLoadResult {
     let modelsLoaded: Int
     let texturesFound: Int
     let texturesApplied: Int
+    let texturesSkipped: Int
     let modelsSkipped: Int
 }
 
@@ -15,6 +16,8 @@ enum KinoExternalAssetLoader {
     private static let supportedTextures: Set<String> = ["png", "jpg", "jpeg", "tif", "tiff"]
     private static let maximumModelCount = 24
     private static let maximumModelBytes: Int64 = 128 * 1024 * 1024
+    private static let maximumTextureCount = 128
+    private static let maximumTextureBytes: Int64 = 32 * 1024 * 1024
 
     static func load(from root: URL, into scene: SCNScene) throws -> KinoExternalAssetLoadResult {
         let mapsURL = root.appendingPathComponent("maps", isDirectory: true)
@@ -23,9 +26,21 @@ enum KinoExternalAssetLoader {
         let modelFiles = try filesRecursively(in: mapsURL)
             .filter { supportedModels.contains($0.pathExtension.lowercased()) }
             .sorted { $0.path.localizedStandardCompare($1.path) == .orderedAscending }
-        let textureFiles = (try? filesRecursively(in: texturesURL).filter {
+        // Remove assets from a previous appearance so reopening Kino does not duplicate them.
+        for child in scene.rootNode.childNodes where child.name?.hasPrefix("externalAsset_") == true {
+            child.removeFromParentNode()
+        }
+
+        let discoveredTextures = (try? filesRecursively(in: texturesURL).filter {
             supportedTextures.contains($0.pathExtension.lowercased())
         }) ?? []
+        let eligibleTextures = discoveredTextures.filter { file in
+            let size = (try? file.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? nil
+            return Int64(size ?? 0) <= maximumTextureBytes
+        }
+        let textureFiles = Array(eligibleTextures.sorted {
+            $0.path.localizedStandardCompare($1.path) == .orderedAscending
+        }.prefix(maximumTextureCount))
         let textureIndex = makeTextureIndex(textureFiles)
 
         var loadedCount = 0
@@ -68,6 +83,7 @@ enum KinoExternalAssetLoader {
             modelsLoaded: loadedCount,
             texturesFound: textureFiles.count,
             texturesApplied: appliedTextureCount,
+            texturesSkipped: max(0, discoveredTextures.count - textureFiles.count),
             modelsSkipped: skippedCount
         )
     }
