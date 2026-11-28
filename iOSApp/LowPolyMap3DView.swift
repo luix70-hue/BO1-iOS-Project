@@ -301,6 +301,20 @@ enum LowPolyMapScene {
                 fixture.position = SCNVector3(x, 7.35, z)
                 fixture.geometry?.firstMaterial = material(theme.accent, emissive: true)
                 root.addChildNode(fixture)
+
+                // The visible fixture now illuminates its room instead of only glowing.
+                let practicalLightNode = SCNNode()
+                practicalLightNode.name = "roomPracticalLight_\(row)_\(column)"
+                let practicalLight = SCNLight()
+                practicalLight.type = .omni
+                practicalLight.color = UIColor(red: 1.0, green: 0.72, blue: 0.48, alpha: 1)
+                practicalLight.intensity = 260
+                practicalLight.attenuationStartDistance = 2
+                practicalLight.attenuationEndDistance = 16
+                practicalLight.castsShadow = false
+                practicalLightNode.light = practicalLight
+                practicalLightNode.position = SCNVector3(x, 6.45, z)
+                root.addChildNode(practicalLightNode)
             }
         }
         for node in root.childNodes where node.geometry != nil {
