@@ -5,7 +5,11 @@ import SceneKit
 /// Uses procedural geometry; it does not contain extracted BO1 map assets.
 struct KinoRemastered3DView: View {
     @Environment(\.dismiss) private var dismiss
-    private let scene: SCNScene = {\n        let scene = KinoRemasteredScene.make()\n        InteractiveWorldController.installVisuals(in: scene)\n        return scene\n    }()
+    private let scene: SCNScene = {
+        let scene = KinoRemasteredScene.make()
+        InteractiveWorldController.installVisuals(in: scene)
+        return scene
+    }()
 
     var body: some View {
         ZStack(alignment: .top) {
