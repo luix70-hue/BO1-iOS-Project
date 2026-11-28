@@ -334,8 +334,8 @@ struct Playable3DMapView: View {
         let isKino = map.id == "kino-der-toten"
         let nextX = camera.position.x + dx * 1.35
         let nextZ = camera.position.z + dz * 1.35
-        let x = min(max(nextX, isKino ? -16.0 : -30.5), isKino ? 16.0 : 30.5)
-        let z = min(max(nextZ, isKino ? -14.0 : -38.0), isKino ? 40.0 : 22.0)
+        let x = min(max(nextX, isKino ? -17.2 : -30.5), isKino ? 17.2 : 30.5)
+        let z = min(max(nextZ, isKino ? -28.0 : -38.0), isKino ? 60.0 : 22.0)
         guard isKino || canOccupy(x: x, z: z) else { return }
         camera.position = SCNVector3(x, camera.position.y, z)
     }
@@ -659,8 +659,8 @@ struct Playable3DMapView: View {
         let proposedZ = zombie.position.z + dz / length * step
         let isKino = map.id == "kino-der-toten"
 
-        let boundedX = min(max(proposedX, isKino ? -9.7 : -30.5), isKino ? 9.7 : 30.5)
-        let boundedZ = min(max(proposedZ, isKino ? -14.0 : -38.0), isKino ? 13.8 : 22.0)
+        let boundedX = min(max(proposedX, isKino ? -17.0 : -30.5), isKino ? 17.0 : 30.5)
+        let boundedZ = min(max(proposedZ, isKino ? -28.0 : -38.0), isKino ? 60.0 : 22.0)
 
         if isKino || canOccupy(x: boundedX, z: zombie.position.z) {
             zombie.position.x = boundedX
