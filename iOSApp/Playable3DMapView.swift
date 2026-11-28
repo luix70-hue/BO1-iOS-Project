@@ -440,20 +440,16 @@ private struct GameSceneView: UIViewRepresentable {
         let nativeScale = view.window?.screen.nativeScale ?? UIScreen.main.nativeScale
         let renderScale: CGFloat
         let antialiasing: SCNAntialiasingMode
-        let frameRate: Int
 
         if measuredFPS >= 55 {
             renderScale = 1.0
             antialiasing = .multisampling2X
-            frameRate = 60
         } else if measuredFPS >= 40 {
             renderScale = 0.85
             antialiasing = .none
-            frameRate = 30
         } else {
             renderScale = 0.70
             antialiasing = .none
-            frameRate = 30
         }
 
         let targetScale = nativeScale * renderScale
@@ -463,9 +459,6 @@ private struct GameSceneView: UIViewRepresentable {
         }
         if view.antialiasingMode != antialiasing {
             view.antialiasingMode = antialiasing
-        }
-        if view.preferredFramesPerSecond != frameRate {
-            view.preferredFramesPerSecond = frameRate
         }
     }
 
