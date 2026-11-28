@@ -5,6 +5,7 @@ struct FolderSetupView: View {
     @State private var showingFolderPicker = false
     @State private var showingXbox360Picker = false
     @State private var showingISOPicker = false
+    @State private var importFolderError: String?
     @ObservedObject private var xbox360Manager = Xbox360FolderManager.shared
     var onContinue: () -> Void
 
@@ -26,6 +27,30 @@ struct FolderSetupView: View {
                 Text("Vincula una carpeta local BO1Data para que el juego pueda buscar recursos externos. También puedes continuar con los recursos integrados.")
                     .font(.system(size: 13))
                     .foregroundStyle(.white.opacity(0.7))
+
+                Button {
+                    do {
+                        let folder = try folderManager.createAppImportFolder()
+                        xbox360Manager.useAppImportFolder(folder)
+                    } catch {
+                        importFolderError = error.localizedDescription
+                    }
+                } label: {
+                    Label("Crear carpeta para importar el juego", systemImage: "folder.badge.plus")
+                        .font(.system(size: 14, weight: .bold))
+                        .frame(maxWidth: .infinity)
+                        .padding(15)
+                        .background(Color.orange)
+                        .foregroundStyle(.black)
+                        .clipShape(RoundedRectangle(cornerRadius: 10))
+                }
+
+                Text("En Archivos > En mi iPhone > Night Shift podrás copiar los archivos .ff y .ipak dentro de NightShiftImport.")
+                    .font(.system(size: 10))
+                    .foregroundStyle(.white.opacity(0.55))
+                if let importFolderError {
+                    Text(importFolderError).font(.system(size: 10)).foregroundStyle(.red)
+                }
 
                 Button {
                     showingFolderPicker = true
