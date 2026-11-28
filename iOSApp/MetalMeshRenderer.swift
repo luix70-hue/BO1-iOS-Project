@@ -14,9 +14,9 @@ final class MetalMeshRenderer: NSObject, MTKViewDelegate {
 
     private let commandQueue: MTLCommandQueue
     private let pipelineState: MTLRenderPipelineState
-    private let vertexBuffer: MTLBuffer
-    private let indexBuffer: MTLBuffer
-    private let indexCount: Int
+    private let vertexBuffers: [MTLBuffer]
+    private let indexBuffers: [MTLBuffer]
+    private let indexCounts: [Int]
     private let collisionWorld: CollisionWorld
     private var camera = Camera3D(position: Vector3(x: 0, y: 1.6, z: 4.5))
 
@@ -25,22 +25,32 @@ final class MetalMeshRenderer: NSObject, MTKViewDelegate {
               let queue = device.makeCommandQueue() else { return nil }
 
         let level = PrototypeLevel()
-        let mesh = level.geometry
         self.collisionWorld = level.collisionWorld
-        let vertices = mesh.vertices.map {
-            GPUVertex(
-                position: SIMD4($0.position.x, $0.position.y, $0.position.z, 1),
-                color: SIMD4($0.color.x, $0.color.y, $0.color.z, 1)
-            )
-        }
+        var vertexBuffers: [MTLBuffer] = []
+        var indexBuffers: [MTLBuffer] = []
+        var indexCounts: [Int] = []
 
-        guard let vertexBuffer = device.makeBuffer(
-            bytes: vertices,
-            length: MemoryLayout<GPUVertex>.stride * vertices.count
-        ), let indexBuffer = device.makeBuffer(
-            bytes: mesh.indices,
-            length: MemoryLayout<UInt16>.stride * mesh.indices.count
-        ) else { return nil }
+        for mesh in level.geometries {
+            let vertices = mesh.vertices.map {
+                GPUVertex(
+                    position: SIMD4($0.position.x, $0.position.y, $0.position.z, 1),
+                    color: SIMD4($0.color.x, $0.color.y, $0.color.z, 1)
+                )
+            }
+            guard !vertices.isEmpty, !mesh.indices.isEmpty,
+                  let vertexBuffer = device.makeBuffer(
+                    bytes: vertices,
+                    length: MemoryLayout<GPUVertex>.stride * vertices.count
+                  ),
+                  let indexBuffer = device.makeBuffer(
+                    bytes: mesh.indices,
+                    length: MemoryLayout<UInt16>.stride * mesh.indices.count
+                  ) else { return nil }
+            vertexBuffers.append(vertexBuffer)
+            indexBuffers.append(indexBuffer)
+            indexCounts.append(mesh.indices.count)
+        }
+        guard !vertexBuffers.isEmpty else { return nil }
 
         let shader = """
         #include <metal_stdlib>
@@ -103,9 +113,9 @@ final class MetalMeshRenderer: NSObject, MTKViewDelegate {
         }
 
         self.commandQueue = queue
-        self.vertexBuffer = vertexBuffer
-        self.indexBuffer = indexBuffer
-        self.indexCount = mesh.indices.count
+        self.vertexBuffers = vertexBuffers
+        self.indexBuffers = indexBuffers
+        self.indexCounts = indexCounts
         super.init()
     }
 
@@ -152,15 +162,17 @@ final class MetalMeshRenderer: NSObject, MTKViewDelegate {
         )
         var uniforms = viewProjection
         encoder.setRenderPipelineState(pipelineState)
-        encoder.setVertexBuffer(vertexBuffer, offset: 0, index: 0)
         encoder.setVertexBytes(&uniforms, length: MemoryLayout<simd_float4x4>.stride, index: 1)
-        encoder.drawIndexedPrimitives(
-            type: .triangle,
-            indexCount: indexCount,
-            indexType: .uint16,
-            indexBuffer: indexBuffer,
-            indexBufferOffset: 0
-        )
+        for index in vertexBuffers.indices {
+            encoder.setVertexBuffer(vertexBuffers[index], offset: 0, index: 0)
+            encoder.drawIndexedPrimitives(
+                type: .triangle,
+                indexCount: indexCounts[index],
+                indexType: .uint16,
+                indexBuffer: indexBuffers[index],
+                indexBufferOffset: 0
+            )
+        }
         encoder.endEncoding()
         command.present(drawable)
         command.commit()
