@@ -6,7 +6,7 @@
 
 namespace t6 {
 
-enum class PackageKind { fastFile, imagePackage, other };
+enum class PackageKind { fastFile, soundBank, soundLookup, other };
 
 struct PackageRecord {
     std::string relativePath;
@@ -18,7 +18,7 @@ struct PackageRecord {
     PackageKind kind = PackageKind::other;
 };
 
-/// Read-only, metadata-only inspector. It does not decompress or decode archives.
+/// Bounded, read-only inventory for FF and audio package files. No archive decoding.
 class T6Loader final {
 public:
     static std::vector<PackageRecord> scanFolder(const std::string& folderPath);
