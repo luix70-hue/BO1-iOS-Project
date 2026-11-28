@@ -25,6 +25,8 @@ public struct WeaponShot: Sendable {
     public let damageType: WeaponDamageType
     public let explosionRadius: Float
     public let projectileCount: Int
+    public let shockwaveRange: Float
+    public let shockwaveHalfAngleDegrees: Float
 }
 
 public struct MeleeAttack: Sendable {
@@ -210,7 +212,9 @@ public final class WeaponController {
         onShot?(WeaponShot(weaponID: definition.id, origin: origin, direction: normalized,
                            damage: definition.baseDamage, damageType: definition.damageType,
                            explosionRadius: definition.explosionRadius,
-                           projectileCount: definition.pelletsOrProjectiles))
+                           projectileCount: definition.pelletsOrProjectiles,
+                           shockwaveRange: definition.damageType == .shockwave ? 22 : 0,
+                           shockwaveHalfAngleDegrees: definition.damageType == .shockwave ? 38 : 0))
     }
 
     private func finishReload() {
