@@ -252,6 +252,9 @@ struct Playable3DMapView: View {
         guard zombies.count < 10 else { return }
         let zombie = SCNNode()
         zombie.name = "prototypeZombie"
+        // Enemies become tougher as rounds progress, rather than disappearing on one hit.
+        zombie.userData = NSMutableDictionary()
+        zombie.userData?["health"] = min(5, 2 + (round - 1) / 4)
         let body = SCNCapsule(capRadius: 0.38, height: 1.35)
         body.firstMaterial = zombieMaterial(UIColor(red: 0.25, green: 0.39, blue: 0.23, alpha: 1))
         let bodyNode = SCNNode(geometry: body)
@@ -334,10 +337,18 @@ struct Playable3DMapView: View {
             return
         }
 
-        target.removeFromParentNode()
-        zombies.removeAll { $0 === target }
-        points += 100
-        status = "+100 PUNTOS"
+        let remainingHealth = max(0, (target.userData?["health"] as? Int ?? 1) - 1)
+        target.userData?["health"] = remainingHealth
+        points += 10
+
+        if remainingHealth == 0 {
+            target.removeFromParentNode()
+            zombies.removeAll { $0 === target }
+            points += 90
+            status = "ZOMBIE ELIMINADO · +100"
+        } else {
+            status = "IMPACTO · (remainingHealth) VIDA"
+        }
     }
 
     private func reloadWeapon() {
