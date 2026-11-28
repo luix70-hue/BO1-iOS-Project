@@ -23,7 +23,8 @@
                 @"extension": extension,
                 @"size": @(record.fileSize),
                 @"signatureHex": signature,
-                @"signatureText": text
+                @"signatureText": text,
+                @"headerStatus": [NSString stringWithUTF8String:record.headerStatus.c_str()] ?: @""
             }];
         }
         return result;
