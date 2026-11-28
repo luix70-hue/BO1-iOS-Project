@@ -235,6 +235,13 @@ public final class MapManager {
         return points
     }
 
+    @discardableResult
+    public func unlockZone(_ zoneID: String) -> Bool {
+        guard let map = currentMap, map.zones.contains(where: { $0.id == zoneID }) else { return false }
+        unlockedZoneIDs.insert(zoneID)
+        return true
+    }
+
     public func isZoneUnlocked(_ zoneID: String) -> Bool {
         unlockedZoneIDs.contains(zoneID)
     }
@@ -254,7 +261,7 @@ public final class MapManager {
 
 public enum MapCatalog {
     public static let definitions: [MapDefinition] = [
-        kinoDerToten,
+        MapCatalog.kinoDerToten,
         MapDefinition(id: .five),
         MapDefinition(id: .deadOpsArcade, cameraMode: .topDown),
         MapDefinition(id: .ascension),
