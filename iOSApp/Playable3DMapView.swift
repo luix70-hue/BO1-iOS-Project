@@ -14,7 +14,6 @@ struct Playable3DMapView: View {
     @State private var health = 100
     @State private var points = 500
     @State private var round = 1
-    @State private var kills = 0
     @State private var spawnClock: TimeInterval = 0
     @State private var damageClock: TimeInterval = 0
     @State private var gameOver = false
@@ -303,11 +302,9 @@ struct Playable3DMapView: View {
         target.removeFromParentNode()
         zombies.removeAll { $0 === target }
         points += 100
-        kills += 1
         status = "+100 PUNTOS"
         if kills >= 6 {
-            kills = 0
-            round += 1
+                round += 1
             status = "RONDA \(round)"
         }
     }
