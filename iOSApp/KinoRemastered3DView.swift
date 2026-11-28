@@ -66,7 +66,7 @@ struct KinoRemastered3DView: View {
             }
             do {
                 let result = try KinoExternalAssetLoader.load(from: folder, into: scene)
-                assetLoadStatus = "MODELOS: \(result.modelsLoaded) · TEX: \(result.texturesApplied)/\(result.texturesFound) · OMITIDOS: \(result.modelsSkipped)"
+                assetLoadStatus = "MOD: \(result.modelsLoaded) · TEX: \(result.texturesApplied)/\(result.texturesFound) · TEX OMIT: \(result.texturesSkipped) · MOD OMIT: \(result.modelsSkipped)"
             } catch {
                 assetLoadStatus = "SIN MODELOS COMPATIBLES: \(error.localizedDescription)"
             }
