@@ -14,10 +14,15 @@ struct KinoExternalAssetLoadResult {
 enum KinoExternalAssetLoader {
     private static let supportedModels: Set<String> = ["obj", "dae", "usdz"]
     private static let supportedTextures: Set<String> = ["png", "jpg", "jpeg", "tif", "tiff"]
-    private static let maximumModelCount = 24
-    private static let maximumModelBytes: Int64 = 128 * 1024 * 1024
-    private static let maximumTextureCount = 128
-    private static let maximumTextureBytes: Int64 = 32 * 1024 * 1024
+    // Conservative source-file budgets for older devices such as iPhone 12 mini.
+    // These input limits do not guarantee peak decoded-memory usage.
+    private static let maximumModelCount = 12
+    private static let maximumModelBytes: Int64 = 64 * 1024 * 1024
+    private static let maximumTotalModelBytes: Int64 = 192 * 1024 * 1024
+    private static let maximumModelNodes = 20_000
+    private static let maximumTextureCount = 48
+    private static let maximumTextureBytes: Int64 = 12 * 1024 * 1024
+    private static let maximumTotalTextureBytes: Int64 = 48 * 1024 * 1024
 
     private struct TextureSet {
         var diffuse: URL?
@@ -51,13 +56,31 @@ enum KinoExternalAssetLoader {
         let discoveredTextures = (try? filesRecursively(in: texturesURL).filter {
             supportedTextures.contains($0.pathExtension.lowercased())
         }) ?? []
-        let eligibleTextures = discoveredTextures.filter { file in
-            let size = (try? file.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0
-            return Int64(size) <= maximumTextureBytes
-        }
-        let textureFiles = Array(eligibleTextures.sorted {
+        let sortedTextures = discoveredTextures.sorted {
             $0.path.localizedStandardCompare($1.path) == .orderedAscending
-        }.prefix(maximumTextureCount))
+        }
+        var textureFiles: [URL] = []
+        var selectedTextureBytes: Int64 = 0
+        for file in sortedTextures {
+            let size = fileSize(of: file)
+            guard size > 0, size <= maximumTextureBytes,
+                  textureFiles.count < maximumTextureCount,
+                  selectedTextureBytes + size <= maximumTotalTextureBytes else { continue }
+            textureFiles.append(file)
+            selectedTextureBytes += size
+        }
+
+        var selectedModels: [URL] = []
+        var selectedModelBytes: Int64 = 0
+        for file in modelFiles {
+            let size = fileSize(of: file)
+            guard size > 0, size <= maximumModelBytes,
+                  selectedModels.count < maximumModelCount,
+                  selectedModelBytes + size <= maximumTotalModelBytes else { continue }
+            selectedModels.append(file)
+            selectedModelBytes += size
+        }
+
         let textureIndex = makeTextureIndex(textureFiles)
         let placements = loadPlacements(from: root.appendingPathComponent("placements.json"))
 
@@ -65,14 +88,8 @@ enum KinoExternalAssetLoader {
         var skippedCount = 0
         var appliedTextureCount = 0
 
-        for (modelIndex, file) in modelFiles.prefix(maximumModelCount).enumerated() {
+        for (modelIndex, file) in selectedModels.enumerated() {
             do {
-                let values = try file.resourceValues(forKeys: [.fileSizeKey])
-                guard Int64(values.fileSize ?? 0) <= maximumModelBytes else {
-                    skippedCount += 1
-                    continue
-                }
-
                 let imported = try SCNScene(url: file, options: [
                     .checkConsistency: true,
                     .flattenScene: false
@@ -82,7 +99,8 @@ enum KinoExternalAssetLoader {
                 for child in imported.rootNode.childNodes {
                     container.addChildNode(child.clone())
                 }
-                guard !container.childNodes.isEmpty else {
+                guard !container.childNodes.isEmpty,
+                      countNodes(in: container) <= maximumModelNodes else {
                     skippedCount += 1
                     continue
                 }
@@ -98,7 +116,7 @@ enum KinoExternalAssetLoader {
             }
         }
 
-        skippedCount += max(0, modelFiles.count - maximumModelCount)
+        skippedCount += max(0, modelFiles.count - selectedModels.count)
         return KinoExternalAssetLoadResult(
             modelsLoaded: loadedCount,
             texturesFound: textureFiles.count,
@@ -106,6 +124,20 @@ enum KinoExternalAssetLoader {
             texturesSkipped: max(0, discoveredTextures.count - textureFiles.count),
             modelsSkipped: skippedCount
         )
+    }
+
+    private static func fileSize(of url: URL) -> Int64 {
+        let size = (try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0
+        return Int64(size)
+    }
+
+    private static func countNodes(in root: SCNNode) -> Int {
+        var count = 0
+        root.enumerateChildNodes { _, stop in
+            count += 1
+            if count > maximumModelNodes { stop.pointee = true }
+        }
+        return count
     }
 
     private static func loadPlacements(from url: URL) -> [String: PlacementManifest.Entry] {
