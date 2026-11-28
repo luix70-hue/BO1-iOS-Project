@@ -160,6 +160,7 @@ struct Playable3DMapView: View {
                     HStack(spacing: 8) {
                         Button("CAJA · 950") { performWorldInteraction(.mysteryBox) }
                         Button("PACK · 5000") { performWorldInteraction(.packAPunch) }
+                        Button("TOMAR ARMA") { collectMysteryWeapon() }
                     }
                     .font(.system(size: 9, weight: .black, design: .monospaced))
                     .buttonStyle(.borderedProminent)
@@ -402,6 +403,15 @@ struct Playable3DMapView: View {
         }
     }
 
+    private func collectMysteryWeapon() {
+        let result = worldController.collectMysteryBoxWeapon(using: worldWeapons)
+        switch result {
+        case .weaponCollected: status = "ARMA RECOGIDA"
+        case .inventoryFull: status = "INVENTARIO LLENO"
+        default: status = "NO HAY ARMA DISPONIBLE"
+        }
+    }
+
     private func performWorldInteraction(_ target: WorldInteraction) {
         if points > playerPerks.points {
             playerPerks.awardPoints(points - playerPerks.points)
@@ -413,7 +423,7 @@ struct Playable3DMapView: View {
         case .mysteryBox(.insufficientPoints(let required, _)):
             status = "NECESITAS \\(required) PUNTOS"
         case .mysteryBox(.busy): status = "CAJA OCUPADA"
-        case .packAPunch(.upgraded): status = "ARMA MEJORADA"
+        case .packAPunch(.upgraded(_, _)): status = "ARMA MEJORADA"
         case .packAPunch(.insufficientPoints(let required, _)):
             status = "PACK-A-PUNCH · \\(required) PTS"
         case .packAPunch(.noWeaponEquipped): status = "EQUIPA UN ARMA"
