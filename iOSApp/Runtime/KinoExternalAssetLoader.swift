@@ -35,8 +35,8 @@ enum KinoExternalAssetLoader {
             supportedTextures.contains($0.pathExtension.lowercased())
         }) ?? []
         let eligibleTextures = discoveredTextures.filter { file in
-            let size = (try? file.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? nil
-            return Int64(size ?? 0) <= maximumTextureBytes
+            let size = (try? file.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0
+            return Int64(size) <= maximumTextureBytes
         }
         let textureFiles = Array(eligibleTextures.sorted {
             $0.path.localizedStandardCompare($1.path) == .orderedAscending
