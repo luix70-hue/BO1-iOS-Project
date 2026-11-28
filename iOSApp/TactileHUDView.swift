@@ -111,6 +111,12 @@ public struct TactileHUDView: View {
         }
         .ignoresSafeArea()
         .preferredColorScheme(.dark)
+        .onAppear {
+            inputController.contextInteractionEnabled = state.contextualPrompt != nil
+        }
+        .onChange(of: state.contextualPrompt) { prompt in
+            inputController.contextInteractionEnabled = prompt != nil
+        }
     }
 }
 
