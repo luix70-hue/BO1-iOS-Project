@@ -63,6 +63,30 @@ struct MapMenuView: View {
                         .clipShape(RoundedRectangle(cornerRadius: 9))
                     }
 
+                    if let iso = xbox360Manager.isoInspection {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text("IMAGEN XBOX 360 VINCULADA")
+                                .font(.system(size: 10, weight: .bold, design: .monospaced))
+                                .foregroundStyle(Color.orange)
+                            HStack {
+                                Image(systemName: "opticaldisc")
+                                    .foregroundStyle(Color.orange)
+                                Text(iso.fileName)
+                                    .foregroundStyle(.white)
+                                Spacer()
+                                Text(String(format: "%.2f GB", Double(iso.byteCount) / 1_000_000_000))
+                                    .font(.system(size: 9, design: .monospaced))
+                                    .foregroundStyle(.white.opacity(0.55))
+                            }
+                            Text("ISO vinculado sin copiarlo. Esta versión solo inspecciona sus metadatos; no detecta ni carga mapas desde su interior.")
+                                .font(.system(size: 10))
+                                .foregroundStyle(.white.opacity(0.55))
+                        }
+                        .padding(12)
+                        .background(Color.white.opacity(0.05))
+                        .clipShape(RoundedRectangle(cornerRadius: 10))
+                    }
+
                     if xbox360Manager.hasLinkedFolder {
                         VStack(alignment: .leading, spacing: 7) {
                             Text("FASTFILES XBOX 360 DETECTADOS")
