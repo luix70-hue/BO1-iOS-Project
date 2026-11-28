@@ -69,7 +69,7 @@ final class FastFilePackageSession {
 
     /// Reads a bounded byte range without loading the complete package into RAM.
     /// Returned bytes remain opaque and must not be treated as executable code.
-    func readChunk(at offset: UInt64, maximumLength: Int = Self.maximumReadLength) throws -> Data {
+    func readChunk(at offset: UInt64, maximumLength: Int = 65_536) throws -> Data {
         guard maximumLength > 0, maximumLength <= Self.maximumReadLength,
               offset <= fileSize else {
             throw FastFileSessionError.invalidRange
