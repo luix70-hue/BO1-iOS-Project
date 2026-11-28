@@ -56,6 +56,12 @@ public struct TactileHUDView: View {
             let safe = geometry.safeAreaInsets
             let width = geometry.size.width
             let height = geometry.size.height
+            let safeMinX = safe.leading
+            let safeMaxX = width - safe.trailing
+            let safeMinY = safe.top
+            let safeMaxY = height - safe.bottom
+            let safeWidth = max(1, safeMaxX - safeMinX)
+            let safeHeight = max(1, safeMaxY - safeMinY)
             ZStack {
                 HUDReadouts(state: state)
                     .allowsHitTesting(false)
@@ -71,31 +77,31 @@ public struct TactileHUDView: View {
                         .overlay(RoundedRectangle(cornerRadius: 10).stroke(.white.opacity(0.65), lineWidth: 1))
                         .clipShape(RoundedRectangle(cornerRadius: 10))
                         .frame(maxWidth: 290)
-                        .position(x: width * 0.5, y: height - safe.bottom - 54)
+                        .position(x: safeMinX + safeWidth * 0.5, y: safeMinY + safeHeight * 0.88)
                         .allowsHitTesting(false)
                 }
 
                 FPSButtonGlyph(symbol: "arrow.clockwise", title: "RECARGAR", size: 62)
-                    .position(x: width - safe.trailing - 48, y: height - safe.bottom - 65)
+                    .position(x: safeMinX + safeWidth * 0.91, y: safeMinY + safeHeight * 0.81)
                     .allowsHitTesting(false)
                 FPSButtonGlyph(symbol: "scope", title: "ADS", size: 62)
-                    .position(x: width * 0.78, y: height - safe.bottom - 125)
+                    .position(x: safeMinX + safeWidth * 0.78, y: safeMinY + safeHeight * 0.64)
                     .allowsHitTesting(false)
                 FPSButtonGlyph(symbol: "arrow.up", title: "SALTAR", size: 58)
-                    .position(x: width * 0.68, y: height - safe.bottom - 250)
+                    .position(x: safeMinX + safeWidth * 0.68, y: safeMinY + safeHeight * 0.27)
                     .allowsHitTesting(false)
                 FPSButtonGlyph(symbol: "figure.crouch", title: "AGACHAR", size: 58)
-                    .position(x: width * 0.78, y: height - safe.bottom - 190)
+                    .position(x: safeMinX + safeWidth * 0.78, y: safeMinY + safeHeight * 0.44)
                     .allowsHitTesting(false)
                 FPSButtonGlyph(symbol: "hand.raised.fill", title: "CUCHILLO", size: 58)
-                    .position(x: width - safe.trailing - 48, y: height - safe.bottom - 310)
+                    .position(x: safeMinX + safeWidth * 0.91, y: safeMinY + safeHeight * 0.09)
                     .opacity(state.knifeAvailable ? 1 : 0.35)
                     .allowsHitTesting(false)
                 FPSButtonGlyph(symbol: "scope", title: "FUEGO", size: 98, prominent: true)
-                    .position(x: width - safe.trailing - 50, y: height - safe.bottom - 190)
+                    .position(x: safeMinX + safeWidth * 0.91, y: safeMinY + safeHeight * 0.44)
                     .allowsHitTesting(false)
                 FPSButtonGlyph(symbol: "flame.fill", title: "FUEGO", size: 72)
-                    .position(x: safe.leading + 72, y: height - safe.bottom - 150)
+                    .position(x: safeMinX + safeWidth * 0.10, y: safeMinY + safeHeight * 0.57)
                     .allowsHitTesting(false)
 
                 FPSInputSurface(controller: inputController)
@@ -162,7 +168,8 @@ private struct HUDReadouts: View {
                             .foregroundStyle(.white.opacity(0.85))
                     }
                 }
-                .padding(.horizontal, safe.leading + 18)
+                .padding(.leading, safe.leading + 18)
+                .padding(.trailing, safe.trailing + 18)
                 .padding(.top, safe.top + 12)
                 Spacer()
                 HStack(alignment: .bottom) {
