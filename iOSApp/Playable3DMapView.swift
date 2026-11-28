@@ -43,6 +43,15 @@ struct Playable3DMapView: View {
     @AppStorage("controlMode") private var controlMode = "touch"
     @State private var previousControllerFire = false
     @State private var previousControllerReload = false
+    @State private var previousControllerGrenade = false
+    @State private var previousControllerMonkey = false
+    @State private var previousControllerClaymore = false
+    @State private var grenadeCount = 2
+    @State private var monkeyBombCount = 1
+    @State private var claymoreCount = 2
+    @State private var monkeyBombPosition: SCNVector3?
+    @State private var monkeyBombClock: TimeInterval = 0
+    @State private var claymoreNodes: [SCNNode] = []
     private let collisionBounds: [CollisionRect]
 
     init(map: ZombiesMapDefinition) {
@@ -173,6 +182,16 @@ struct Playable3DMapView: View {
                 }
 
                 if controlMode == "touch" {
+                HStack(spacing: 6) {
+                    Button("GRANADA · \\(grenadeCount)") { throwGrenade() }
+                    Button("MONO · \\(monkeyBombCount)") { throwMonkeyBomb() }
+                    Button("CLAYMORE · \\(claymoreCount)") { placeClaymore() }
+                }
+                .font(.system(size: 8, weight: .black, design: .monospaced))
+                .buttonStyle(.borderedProminent)
+                .tint(.orange)
+                .padding(.bottom, 7)
+
                 HStack(alignment: .bottom) {
                     VStack(spacing: 5) {
                         moveButton("arrow.up", dx: 0, dz: -1)
@@ -267,8 +286,14 @@ struct Playable3DMapView: View {
                 }
                 if input.firePressed && !previousControllerFire { shoot() }
                 if input.reloadPressed && !previousControllerReload { reloadWeapon() }
+                if input.grenadePressed && !previousControllerGrenade { throwGrenade() }
+                if input.monkeyBombPressed && !previousControllerMonkey { throwMonkeyBomb() }
+                if input.claymorePressed && !previousControllerClaymore { placeClaymore() }
                 previousControllerFire = input.firePressed
                 previousControllerReload = input.reloadPressed
+                previousControllerGrenade = input.grenadePressed
+                previousControllerMonkey = input.monkeyBombPressed
+                previousControllerClaymore = input.claymorePressed
             }
             for _ in 0..<steps {
                 updateGame(delta: simulationClock.stepDuration)
@@ -442,6 +467,93 @@ struct Playable3DMapView: View {
         }
     }
 
+    private func equipmentPosition(distance: Float = 5.0) -> SCNVector3? {
+        guard let camera = playerCamera() else { return nil }
+        let forward = camera.presentation.worldFront
+        return SCNVector3(camera.position.x - forward.x * distance, 0.25,
+                          camera.position.z - forward.z * distance)
+    }
+
+    private func applyBlast(at position: SCNVector3, radius: Float, label: String) {
+        let victims = zombies.filter { distance($0.position, position) <= radius }
+        for zombie in victims {
+            let id = ObjectIdentifier(zombie)
+            zombie.removeFromParentNode()
+            zombieHealth.removeValue(forKey: id)
+            points += 100
+        }
+        zombies.removeAll { victims.contains(where: { $0 === $1 }) }
+        let flash = SCNNode(geometry: SCNSphere(radius: CGFloat(radius * 0.35)))
+        flash.name = "equipmentBlastEffect"
+        flash.position = position
+        flash.geometry?.firstMaterial?.diffuse.contents = UIColor.orange.withAlphaComponent(0.55)
+        flash.geometry?.firstMaterial?.emission.contents = UIColor.orange
+        scene.rootNode.addChildNode(flash)
+        status = "\\(label) · \\(victims.count) ZOMBIS ALCANZADOS"
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.22) { flash.removeFromParentNode() }
+    }
+
+    private func throwGrenade() {
+        guard !gameOver, grenadeCount > 0, let position = equipmentPosition(distance: 6) else {
+            status = grenadeCount == 0 ? "SIN GRANADAS" : "NO SE PUEDE LANZAR"
+            return
+        }
+        grenadeCount -= 1
+        applyBlast(at: position, radius: 5.0, label: "GRANADA")
+    }
+
+    private func throwMonkeyBomb() {
+        guard !gameOver, monkeyBombCount > 0, let position = equipmentPosition(distance: 7) else {
+            status = monkeyBombCount == 0 ? "SIN MONKEY BOMBS" : "NO SE PUEDE USAR"
+            return
+        }
+        monkeyBombCount -= 1
+        monkeyBombPosition = position
+        monkeyBombClock = 0
+        let beacon = SCNNode(geometry: SCNSphere(radius: 0.32))
+        beacon.name = "monkeyBombBeacon"
+        beacon.position = position
+        beacon.geometry?.firstMaterial?.diffuse.contents = UIColor.orange
+        beacon.geometry?.firstMaterial?.emission.contents = UIColor.yellow
+        scene.rootNode.addChildNode(beacon)
+        status = "MONKEY BOMB · ATRAYENDO ZOMBIS"
+    }
+
+    private func placeClaymore() {
+        guard !gameOver, claymoreCount > 0, let position = equipmentPosition(distance: 2.5) else {
+            status = claymoreCount == 0 ? "SIN CLAYMORES" : "NO SE PUEDE COLOCAR"
+            return
+        }
+        claymoreCount -= 1
+        let mine = SCNNode(geometry: SCNBox(width: 0.48, height: 0.18, length: 0.22, chamferRadius: 0.04))
+        mine.name = "placedClaymore"
+        mine.position = position
+        mine.geometry?.firstMaterial?.diffuse.contents = UIColor.darkGray
+        mine.geometry?.firstMaterial?.emission.contents = UIColor.orange
+        scene.rootNode.addChildNode(mine)
+        claymoreNodes.append(mine)
+        status = "CLAYMORE COLOCADA"
+    }
+
+    private func updateEquipment(delta: TimeInterval) {
+        if let position = monkeyBombPosition {
+            monkeyBombClock += delta
+            if monkeyBombClock >= 3.0 {
+                applyBlast(at: position, radius: 6.0, label: "MONKEY BOMB")
+                scene.rootNode.childNode(withName: "monkeyBombBeacon", recursively: true)?.removeFromParentNode()
+                monkeyBombPosition = nil
+                monkeyBombClock = 0
+            }
+        }
+        for mine in claymoreNodes {
+            if zombies.contains(where: { distance($0.position, mine.position) <= 2.8 }) {
+                applyBlast(at: mine.position, radius: 4.0, label: "CLAYMORE")
+                mine.removeFromParentNode()
+            }
+        }
+        claymoreNodes.removeAll { $0.parent == nil }
+    }
+
     private func collectMysteryWeapon() {
         let result = worldController.collectMysteryBoxWeapon(using: worldWeapons)
         switch result {
@@ -486,6 +598,7 @@ struct Playable3DMapView: View {
 
     private func updateGame(delta: TimeInterval) {
         if map.id == "kino-der-toten" { worldController.update(deltaTime: Float(delta)) }
+        updateEquipment(delta: delta)
         guard !gameOver, let camera = playerCamera() else { return }
         spawnClock += delta
         damageClock += delta
@@ -574,6 +687,14 @@ struct Playable3DMapView: View {
         zombiesToSpawn = 0
         isWaveIntermission = false
         waveIntermissionClock = 0
+        grenadeCount = 2
+        monkeyBombCount = 1
+        claymoreCount = 2
+        monkeyBombPosition = nil
+        monkeyBombClock = 0
+        for mine in claymoreNodes { mine.removeFromParentNode() }
+        claymoreNodes.removeAll()
+        scene.rootNode.childNode(withName: "monkeyBombBeacon", recursively: true)?.removeFromParentNode()
         hasStarted = true
         simulationClock.reset()
         if let camera = playerCamera() {
