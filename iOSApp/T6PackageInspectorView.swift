@@ -14,6 +14,10 @@ struct T6PackageInspectorView: View {
         records.filter { ($0["kind"] as? String) == "FF" }.count
     }
 
+    private var recognizedFFCount: Int {
+        records.filter { ($0["headerStatus"] as? String ?? "").contains("MAGIC T6 RECONOCIDO") }.count
+    }
+
     private var ipakCount: Int {
         records.filter { ($0["kind"] as? String) == "IPAK" }.count
     }
@@ -38,6 +42,9 @@ struct T6PackageInspectorView: View {
                                     Label("\(fastFileCount) FastFiles", systemImage: "doc.zipper")
                                     Spacer()
                                     Label("\(ipakCount) IPAK", systemImage: "photo.stack")
+                                    Spacer()
+                                    Label("\(recognizedFFCount) FF válidos", systemImage: "checkmark.seal")
+                                        .foregroundStyle(.green)
                                 }
                                 .font(.system(size: 11, weight: .bold, design: .monospaced))
                                 .listRowBackground(Color.white.opacity(0.05))
