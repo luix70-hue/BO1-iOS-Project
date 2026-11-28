@@ -19,6 +19,16 @@ enum KinoExternalAssetLoader {
     private static let maximumTextureCount = 128
     private static let maximumTextureBytes: Int64 = 32 * 1024 * 1024
 
+    private struct PlacementManifest: Decodable {
+        struct Entry: Decodable {
+            let model: String
+            let position: [Float]?
+            let rotation: [Float]?
+            let scale: Float?
+        }
+        let placements: [Entry]
+    }
+
     static func load(from root: URL, into scene: SCNScene) throws -> KinoExternalAssetLoadResult {
         let mapsURL = root.appendingPathComponent("maps", isDirectory: true)
         let texturesURL = root.appendingPathComponent("textures", isDirectory: true)
@@ -42,12 +52,13 @@ enum KinoExternalAssetLoader {
             $0.path.localizedStandardCompare($1.path) == .orderedAscending
         }.prefix(maximumTextureCount))
         let textureIndex = makeTextureIndex(textureFiles)
+        let placements = loadPlacements(from: root.appendingPathComponent("placements.json"))
 
         var loadedCount = 0
         var skippedCount = 0
         var appliedTextureCount = 0
 
-        for file in modelFiles.prefix(maximumModelCount) {
+        for (modelIndex, file) in modelFiles.prefix(maximumModelCount).enumerated() {
             do {
                 let values = try file.resourceValues(forKeys: [.fileSizeKey])
                 guard Int64(values.fileSize ?? 0) <= maximumModelBytes else {
@@ -70,6 +81,8 @@ enum KinoExternalAssetLoader {
                 }
 
                 appliedTextureCount += applyMatchingTextures(in: container, index: textureIndex)
+                applyPlacement(to: container, model: file.lastPathComponent,
+                               index: modelIndex, manifest: placements)
                 scene.rootNode.addChildNode(container)
                 loadedCount += 1
             } catch {
@@ -86,6 +99,32 @@ enum KinoExternalAssetLoader {
             texturesSkipped: max(0, discoveredTextures.count - textureFiles.count),
             modelsSkipped: skippedCount
         )
+    }
+
+    private static func loadPlacements(from url: URL) -> [String: PlacementManifest.Entry] {
+        guard let data = try? Data(contentsOf: url),
+              let manifest = try? JSONDecoder().decode(PlacementManifest.self, from: data) else { return [:] }
+        return Dictionary(manifest.placements.map { ($0.model.lowercased(), $0) },
+                          uniquingKeysWith: { first, _ in first })
+    }
+
+    /// Applies optional user-authored transforms; otherwise models are arranged in a grid.
+    private static func applyPlacement(to node: SCNNode, model: String, index: Int,
+                                       manifest: [String: PlacementManifest.Entry]) {
+        if let entry = manifest[model.lowercased()] {
+            if let p = entry.position, p.count == 3 {
+                node.position = SCNVector3(min(10, max(-10, p[0])), min(8, max(0, p[1])), min(14, max(-14, p[2])))
+            }
+            if let r = entry.rotation, r.count == 3 { node.eulerAngles = SCNVector3(r[0], r[1], r[2]) }
+            if let s = entry.scale, s.isFinite {
+                let safe = min(10, max(0.01, s))
+                node.scale = SCNVector3(safe, safe, safe)
+            }
+            return
+        }
+        let column = index % 3
+        let row = index / 3
+        node.position = SCNVector3(Float(column - 1) * 3.0, 0, Float(row) * -3.0 - 1.5)
     }
 
     /// Matches external images to material names, e.g. "brick_albedo.png" to "brick".
