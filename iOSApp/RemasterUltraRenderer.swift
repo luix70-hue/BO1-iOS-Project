@@ -242,14 +242,13 @@ final class RemasterUltraRenderer: NSObject, MTKViewDelegate {
         guard let t = device.makeTexture(descriptor: d) else { return nil }
         for level in 0..<7 {
             let side = max(1, 64 >> level)
-            let pixel = [UInt8](repeating: 100, count: side * side * 4)
-            var rgba = pixel
+            var rgba = [UInt8](repeating: 0, count: side * side * 4)
             for i in stride(from: 0, to: rgba.count, by: 4) {
                 rgba[i] = 100; rgba[i+1] = 115; rgba[i+2] = 140; rgba[i+3] = 255
             }
             for face in 0..<6 {
-                rgba.withUnsafeBytes { bytes in
-                    if let base = bytes.baseAddress {
+                rgba.withUnsafeBufferPointer { buffer in
+                    if let base = buffer.baseAddress {
                         t.replace(region: MTLRegionMake2D(0, 0, side, side),
                                   mipmapLevel: level, slice: face, withBytes: base,
                                   bytesPerRow: side * 4, bytesPerImage: side * side * 4)
