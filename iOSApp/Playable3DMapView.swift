@@ -19,6 +19,7 @@ struct Playable3DMapView: View {
     @State private var damageClock: TimeInterval = 0
     @State private var gameOver = false
     @State private var status = "SOBREVIVE"
+    @State private var currentFPS = 0
 
     init(map: ZombiesMapDefinition) {
         self.map = map
@@ -34,10 +35,10 @@ struct Playable3DMapView: View {
 
     var body: some View {
         ZStack {
-            SceneView(
+            GameSceneView(
                 scene: scene,
                 pointOfView: scene.rootNode.childNode(withName: cameraName, recursively: true),
-                options: [.autoenablesDefaultLighting]
+                fps: $currentFPS
             )
             .ignoresSafeArea()
 
@@ -74,6 +75,19 @@ struct Playable3DMapView: View {
                 .background(.black.opacity(0.68))
                 .clipShape(Capsule())
                 .padding(.top, 10)
+
+                HStack(spacing: 5) {
+                    Circle().fill(currentFPS >= 50 ? .green : currentFPS >= 30 ? .yellow : .red)
+                        .frame(width: 6, height: 6)
+                    Text(currentFPS > 0 ? "\(currentFPS) FPS" : "-- FPS")
+                        .font(.system(size: 10, weight: .black, design: .monospaced))
+                        .foregroundStyle(.white)
+                }
+                .padding(.horizontal, 10)
+                .padding(.vertical, 6)
+                .background(.black.opacity(0.72))
+                .clipShape(Capsule())
+                .padding(.top, 7)
 
                 Spacer()
 
@@ -310,5 +324,57 @@ struct Playable3DMapView: View {
                 : SCNVector3(0, 2.4, 14)
         }
         for _ in 0..<4 { spawnZombie() }
+    }
+}
+
+
+/// SceneKit host with a renderer-measured FPS counter and mobile quality settings.
+private struct GameSceneView: UIViewRepresentable {
+    let scene: SCNScene
+    let pointOfView: SCNNode?
+    @Binding var fps: Int
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator { value in fps = value }
+    }
+
+    func makeUIView(context: Context) -> SCNView {
+        let view = SCNView(frame: .zero)
+        view.scene = scene
+        view.pointOfView = pointOfView
+        view.backgroundColor = .black
+        view.autoenablesDefaultLighting = true
+        view.antialiasingMode = .multisampling4X
+        view.preferredFramesPerSecond = 60
+        view.rendersContinuously = true
+        view.isPlaying = true
+        view.delegate = context.coordinator
+        return view
+    }
+
+    func updateUIView(_ view: SCNView, context: Context) {
+        if view.scene !== scene { view.scene = scene }
+        if view.pointOfView !== pointOfView { view.pointOfView = pointOfView }
+    }
+
+    final class Coordinator: NSObject, SCNSceneRendererDelegate {
+        private let onFPS: (Int) -> Void
+        private var sampleStart: TimeInterval = 0
+        private var frameCount = 0
+
+        init(onFPS: @escaping (Int) -> Void) {
+            self.onFPS = onFPS
+        }
+
+        func renderer(_ renderer: SCNSceneRenderer, updateAtTime time: TimeInterval) {
+            frameCount += 1
+            if sampleStart == 0 { sampleStart = time }
+            let elapsed = time - sampleStart
+            guard elapsed >= 0.5 else { return }
+            let measured = Int((Double(frameCount) / elapsed).rounded())
+            frameCount = 0
+            sampleStart = time
+            DispatchQueue.main.async { [weak self] in self?.onFPS(measured) }
+        }
     }
 }
