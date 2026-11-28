@@ -358,7 +358,90 @@ enum KinoRemasteredScene {
         stageLight.eulerAngles = SCNVector3(-Float.pi / 2, 0, 0)
         root.addChildNode(stageLight)
 
+        // Original, project-authored ruined cinema courtyard beyond the theater entrance.
+        addRuinedCourtyard(root)
+
         return scene
+    }
+
+    private static func addRuinedCourtyard(_ root: SCNNode) {
+        let stone = UIColor(red: 0.19, green: 0.17, blue: 0.15, alpha: 1)
+        let darkStone = UIColor(red: 0.105, green: 0.10, blue: 0.095, alpha: 1)
+        let plaster = UIColor(red: 0.31, green: 0.27, blue: 0.22, alpha: 1)
+        let rust = UIColor(red: 0.29, green: 0.105, blue: 0.055, alpha: 1)
+
+        // Broad outdoor patio, cracked-looking paving slabs and perimeter.
+        addBox(root, name: "courtyardGround", position: SCNVector3(0, -0.24, 27),
+               size: SCNVector3(34, 0.35, 30), color: stone)
+        for row in 0..<8 {
+            for column in 0..<9 {
+                let x = Float(column - 4) * 3.65
+                let z = 15.5 + Float(row) * 3.45
+                let tile = SCNNode(geometry: SCNBox(width: 3.48, height: 0.07, length: 3.28, chamferRadius: 0.035))
+                tile.name = "courtyardPaving_\(row)_\(column)"
+                tile.position = SCNVector3(x, -0.015, z)
+                tile.geometry?.firstMaterial = material((row + column).isMultiple(of: 3) ? darkStone : stone)
+                root.addChildNode(tile)
+            }
+        }
+
+        // Broken side walls with irregular missing sections and exposed masonry.
+        for side: Float in [-1, 1] {
+            for section in 0..<5 {
+                let z = 17 + Float(section) * 5.5
+                let height: CGFloat = section == 2 ? 2.4 : (section == 4 ? 3.2 : 5.0)
+                let width: CGFloat = section == 1 ? 3.8 : 5.8
+                addBox(root, name: "courtyardRuinWall_\(side)_\(section)",
+                       position: SCNVector3(side * 16.4, Float(height) * 0.5, z),
+                       size: SCNVector3(width, Float(height), 0.65),
+                       color: section.isMultiple(of: 2) ? plaster : darkStone)
+                for brick in 0..<3 {
+                    let debris = SCNNode(geometry: SCNBox(width: 0.9, height: 0.32, length: 0.72, chamferRadius: 0.03))
+                    debris.position = SCNVector3(side * (13.5 + Float(brick) * 0.8), 0.16, z + Float(brick) * 0.75)
+                    debris.eulerAngles.y = Float(brick) * 0.23
+                    debris.geometry?.firstMaterial = material(rust)
+                    root.addChildNode(debris)
+                }
+            }
+        }
+
+        // Collapsed cinema frontage: fractured columns, lintel pieces and dark entrance.
+        addBox(root, name: "ruinedCinemaFacadeLeft", position: SCNVector3(-7.5, 4.2, 40.5),
+               size: SCNVector3(2.2, 8.4, 1.0), color: plaster)
+        addBox(root, name: "ruinedCinemaFacadeRight", position: SCNVector3(8.0, 3.0, 40.5),
+               size: SCNVector3(2.0, 6.0, 1.0), color: plaster)
+        addBox(root, name: "ruinedCinemaLintel", position: SCNVector3(0, 7.2, 40.5),
+               size: SCNVector3(13.5, 1.0, 1.1), color: darkStone)
+        addBox(root, name: "cinemaEntranceShadow", position: SCNVector3(0, 3.1, 40.95),
+               size: SCNVector3(11.0, 5.8, 0.15), color: UIColor(white: 0.018, alpha: 1))
+
+        // Fallen beams, masonry chunks and bent metal fragments.
+        for index in 0..<18 {
+            let x = Float.random(in: -13...13)
+            let z = Float.random(in: 17...38)
+            let chunk = SCNNode(geometry: SCNBox(width: CGFloat(Float.random(in: 0.45...1.8)),
+                                                  height: CGFloat(Float.random(in: 0.18...0.75)),
+                                                  length: CGFloat(Float.random(in: 0.5...1.6)),
+                                                  chamferRadius: 0.025))
+            chunk.name = "courtyardRubble_\(index)"
+            chunk.position = SCNVector3(x, 0.12, z)
+            chunk.eulerAngles.y = Float.random(in: -0.8...0.8)
+            chunk.geometry?.firstMaterial = material(index.isMultiple(of: 2) ? rust : darkStone)
+            root.addChildNode(chunk)
+        }
+
+        // Original industrial lamps and broken overhead cable runs.
+        for x: Float in [-12, -4, 4, 12] {
+            let post = SCNNode(geometry: SCNCylinder(radius: 0.12, height: 5.2))
+            post.position = SCNVector3(x, 2.6, 23)
+            post.geometry?.firstMaterial = material(UIColor(white: 0.10, alpha: 1))
+            root.addChildNode(post)
+            let lamp = SCNNode(geometry: SCNSphere(radius: 0.22))
+            lamp.position = SCNVector3(x, 5.25, 23)
+            lamp.geometry?.firstMaterial = material(UIColor(red: 1, green: 0.42, blue: 0.12, alpha: 1),
+                                                     emission: UIColor(red: 0.8, green: 0.16, blue: 0.025, alpha: 1))
+            root.addChildNode(lamp)
+        }
     }
 
     private static func addBox(_ root: SCNNode, name: String, position: SCNVector3,
