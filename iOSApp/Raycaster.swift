@@ -73,8 +73,8 @@ public enum Raycaster {
     public static func cast(cameraPos: SIMD3<Float>, cameraForward: SIMD3<Float>,
                             zombies: [ZombieRaycastTarget], walls: [RaycastWall],
                             maximumDistance: Float = 120) -> RaycastHit? {
+        guard simd_length_squared(cameraForward) > 0.0001 else { return nil }
         let ray = Ray3D(origin: cameraPos, direction: cameraForward)
-        guard simd_length_squared(ray.direction) > 0.0001 else { return nil }
         var nearest: RaycastHit?
 
         func consider(_ hit: RaycastHit?) {
