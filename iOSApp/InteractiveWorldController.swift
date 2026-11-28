@@ -147,7 +147,13 @@ public final class InteractiveWorldController {
         nodes[.mysteryBox]?.position = target
     }
 
-    public func acknowledgeTeddyBear() {\n        mysteryBox.acknowledgeTeddyBear()\n        teddyBearNode?.removeFromParentNode()\n        teddyBearNode = nil\n    }\n\n    /// Removes generated nodes and releases references when a map is unloaded.
+    public func acknowledgeTeddyBear() {
+        mysteryBox.acknowledgeTeddyBear()
+        teddyBearNode?.removeFromParentNode()
+        teddyBearNode = nil
+    }
+
+    /// Removes generated nodes and releases references when a map is unloaded.
     public func unloadMap() {
         nodes.values.forEach { $0.removeFromParentNode() }
         displayedWeapon?.removeFromParentNode()
