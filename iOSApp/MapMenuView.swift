@@ -5,6 +5,7 @@ import BO1Core
 struct MapMenuView: View {
     @State private var selectedMap: ZombiesMapDefinition?
     @State private var showRemasterRenderer = false
+    @State private var showFolderSetup = false
 
     private let columns = [
         GridItem(.flexible(), spacing: 12),
@@ -28,6 +29,22 @@ struct MapMenuView: View {
                             .foregroundStyle(Color.orange)
                     }
                     .padding(.top, 28)
+
+                    Button {
+                        showFolderSetup = true
+                    } label: {
+                        HStack {
+                            Image(systemName: "folder")
+                            Text("CARPETA DE RECURSOS")
+                            Spacer()
+                            Image(systemName: "arrow.up.right")
+                        }
+                        .font(.system(size: 10, weight: .heavy, design: .monospaced))
+                        .foregroundStyle(.white)
+                        .padding(14)
+                        .background(Color.white.opacity(0.08))
+                        .clipShape(RoundedRectangle(cornerRadius: 9))
+                    }
 
                     Button {
                         showRemasterRenderer = true
@@ -100,6 +117,11 @@ struct MapMenuView: View {
         .fullScreenCover(isPresented: $showRemasterRenderer) {
             MetalMeshTestView()
                 .ignoresSafeArea()
+        }
+        .sheet(isPresented: $showFolderSetup) {
+            FolderSetupView {
+                showFolderSetup = false
+            }
         }
     }
 
