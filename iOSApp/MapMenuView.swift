@@ -133,6 +133,7 @@ struct MapMenuView: View {
 private struct GraphicsFPSSettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @AppStorage("targetFPS") private var targetFPS = 60
+    @AppStorage("controlMode") private var controlMode = "touch"
     @State private var showingMetalRenderer = false
 
     var body: some View {
@@ -161,6 +162,19 @@ private struct GraphicsFPSSettingsView: View {
                         Text("120 FPS").tag(120)
                     }
                     .pickerStyle(.segmented)
+                    Text("CONTROLES")
+                        .font(.system(size: 12, weight: .bold, design: .monospaced))
+                        .foregroundStyle(Color.orange)
+                    Picker("Tipo de control", selection: $controlMode) {
+                        Text("Táctiles").tag("touch")
+                        Text("Xbox Controller").tag("xbox")
+                    }
+                    .pickerStyle(.segmented)
+                    Text(controlMode == "touch"
+                         ? "Joystick izquierdo, cámara táctil, disparo, apuntar, saltar y recargar."
+                         : "Conecta un mando Xbox Bluetooth. Stick izquierdo: movimiento · gatillo: disparar · X: recargar.")
+                        .font(.system(size: 10))
+                        .foregroundStyle(.white.opacity(0.58))
                     Text("El límite real depende de la pantalla, el dispositivo y la carga gráfica.")
                         .font(.system(size: 10))
                         .foregroundStyle(.white.opacity(0.55))
