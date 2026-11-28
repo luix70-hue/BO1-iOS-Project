@@ -52,7 +52,7 @@ std::string printablePrefix(const uint8_t* bytes, std::size_t count) {
 
 bool inspectOne(const fs::path& path, const fs::path& root, PackageRecord& out) {
     const std::string ext = lower(path.extension().string());
-    if (ext != ".ff" && ext != ".ipak") return false;
+    if (ext != ".ff") return false;
 
     const int fd = ::open(path.c_str(), O_RDONLY);
     if (fd < 0) return false;
@@ -66,7 +66,7 @@ bool inspectOne(const fs::path& path, const fs::path& root, PackageRecord& out) 
     const uint64_t size = static_cast<uint64_t>(info.st_size);
     out.fileSize = size;
     out.extension = ext.substr(1);
-    out.kind = ext == ".ff" ? PackageKind::fastFile : PackageKind::imagePackage;
+    out.kind = PackageKind::fastFile;
     out.relativePath = path.lexically_relative(root).generic_string();
 
     // Read only the fixed-size header. Never map or allocate based on package size.
@@ -96,10 +96,6 @@ bool inspectOne(const fs::path& path, const fs::path& root, PackageRecord& out) 
                                             : "MAGIC T6 RECONOCIDO")
                 : "MAGIC NO RECONOCIDO";
         }
-    } else {
-        out.headerStatus = bytesRead == 0 ? "IPAK VACÍO O NO LEGIBLE"
-                                          : "IPAK: SOLO INVENTARIO";
-    }
 
     ::close(fd);
     return true;
