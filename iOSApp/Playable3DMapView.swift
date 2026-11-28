@@ -482,7 +482,7 @@ struct Playable3DMapView: View {
             zombieHealth.removeValue(forKey: id)
             points += 100
         }
-        zombies.removeAll { victims.contains(where: { $0 === $1 }) }
+        zombies.removeAll { zombie in victims.contains(where: { $0 === zombie }) }
         let flash = SCNNode(geometry: SCNSphere(radius: CGFloat(radius * 0.35)))
         flash.name = "equipmentBlastEffect"
         flash.position = position
