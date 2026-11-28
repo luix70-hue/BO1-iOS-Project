@@ -17,6 +17,9 @@ struct Playable3DMapView: View {
     let map: ZombiesMapDefinition
     @Environment(\.dismiss) private var dismiss
     @State private var scene: SCNScene
+    @State private var worldController = InteractiveWorldController()
+    @State private var worldWeapons = WeaponController()
+    @State private var playerPerks = PlayerPerkState(points: 500, matchMode: .solo)
     @State private var zombies: [SCNNode] = []
     @State private var zombieHealth: [ObjectIdentifier: Int] = [:]
     @State private var health = 100
@@ -43,6 +46,9 @@ struct Playable3DMapView: View {
         let builtScene = map.id == "kino-der-toten"
             ? KinoRemasteredScene.make()
             : LowPolyMapScene.make(mapID: map.id)
+        let controller = InteractiveWorldController()
+        if map.id == "kino-der-toten" { controller.installVisuals(in: builtScene) }
+        _worldController = State(initialValue: controller)
         _scene = State(initialValue: builtScene)
 
         var cachedBounds: [CollisionRect] = []
@@ -149,6 +155,17 @@ struct Playable3DMapView: View {
                     .background(.black.opacity(0.65))
                     .clipShape(Capsule())
                     .padding(.bottom, 10)
+
+                if map.id == "kino-der-toten" {
+                    HStack(spacing: 8) {
+                        Button("CAJA · 950") { performWorldInteraction(.mysteryBox) }
+                        Button("PACK · 5000") { performWorldInteraction(.packAPunch) }
+                    }
+                    .font(.system(size: 9, weight: .black, design: .monospaced))
+                    .buttonStyle(.borderedProminent)
+                    .tint(.orange)
+                    .padding(.bottom, 8)
+                }
 
                 HStack(alignment: .bottom) {
                     VStack(spacing: 5) {
@@ -385,6 +402,26 @@ struct Playable3DMapView: View {
         }
     }
 
+    private func performWorldInteraction(_ target: WorldInteraction) {
+        if points > playerPerks.points {
+            playerPerks.awardPoints(points - playerPerks.points)
+        }
+        let result = worldController.interact(target, player: &playerPerks, weapons: worldWeapons)
+        points = playerPerks.points
+        switch result {
+        case .mysteryBox(.started): status = "CAJA MISTERIOSA · GIRANDO"
+        case .mysteryBox(.insufficientPoints(let required, _)):
+            status = "NECESITAS \\(required) PUNTOS"
+        case .mysteryBox(.busy): status = "CAJA OCUPADA"
+        case .packAPunch(.upgraded): status = "ARMA MEJORADA"
+        case .packAPunch(.insufficientPoints(let required, _)):
+            status = "PACK-A-PUNCH · \\(required) PTS"
+        case .packAPunch(.noWeaponEquipped): status = "EQUIPA UN ARMA"
+        case .packAPunch(.alreadyUpgraded): status = "ARMA YA MEJORADA"
+        default: status = "INTERACCIÓN NO DISPONIBLE"
+        }
+    }
+
     private func reloadWeapon() {
         guard !gameOver, !isReloading, reserveAmmo > 0, magazineAmmo < 30 else { return }
         isReloading = true
@@ -398,7 +435,7 @@ struct Playable3DMapView: View {
         return sqrt(dx * dx + dz * dz)
     }
 
-    private func updateGame(delta: TimeInterval) {
+    private func updateGame(delta: TimeInterval) {\n        if map.id == "kino-der-toten" { worldController.update(deltaTime: Float(delta)) }
         guard !gameOver, let camera = playerCamera() else { return }
         spawnClock += delta
         damageClock += delta
