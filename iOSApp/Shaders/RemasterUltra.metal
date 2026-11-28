@@ -105,8 +105,8 @@ fragment half4 remasterFragment(
         visibility = 0.0;
         float2 texelSize = 1.0 / float2(shadowMap.get_width(), shadowMap.get_height());
         for (int y=-1; y<=1; ++y) for (int x=-1; x<=1; ++x)
-            visibility += shadowMap.sample(shadowSampler, sc.xy + float2(x,y)*texelSize,
-                                             level(0.0)).r >= sc.z-0.0015 ? 1.0 : 0.0;
+            visibility += shadowMap.sample_compare(shadowSampler,
+                sc.xy + float2(x,y)*texelSize, sc.z - 0.0015);
         visibility /= 9.0;
     }
     half3 R = reflect(-V, N);
