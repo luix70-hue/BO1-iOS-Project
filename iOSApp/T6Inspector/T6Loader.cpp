@@ -7,12 +7,10 @@
 #include <cstring>
 #include <filesystem>
 #include <iomanip>
-#include <limits>
 #include <sstream>
 #include <system_error>
 
 #include <fcntl.h>
-#include <sys/mman.h>
 #include <sys/stat.h>
 #include <unistd.h>
 
@@ -69,29 +67,38 @@ bool inspectOne(const fs::path& path, const fs::path& root, PackageRecord& out) 
     out.fileSize = size;
     out.extension = ext.substr(1);
     out.kind = ext == ".ff" ? PackageKind::fastFile : PackageKind::imagePackage;
-    out.relativePath = fs::relative(path, root).generic_string();
+    out.relativePath = path.lexically_relative(root).generic_string();
 
-    if (size == 0 || size > static_cast<uint64_t>(std::numeric_limits<std::size_t>::max())) {
-        ::close(fd);
-        return true; // Inventory the file even if it cannot be mapped.
+    // Read only the fixed-size header. Never map or allocate based on package size.
+    std::array<uint8_t, kHeaderBytes> header{};
+    std::size_t bytesRead = 0;
+    while (bytesRead < header.size()) {
+        const ssize_t amount = ::pread(fd, header.data() + bytesRead,
+                                       header.size() - bytesRead,
+                                       static_cast<off_t>(bytesRead));
+        if (amount < 0 && errno == EINTR) continue;
+        if (amount <= 0) break;
+        bytesRead += static_cast<std::size_t>(amount);
     }
 
-    // mmap reserves a read-only virtual mapping. Only the first header page is touched.
-    void* mapping = ::mmap(nullptr, static_cast<std::size_t>(size), PROT_READ, MAP_PRIVATE, fd, 0);
-    if (mapping != MAP_FAILED) {
-        const auto* bytes = static_cast<const uint8_t*>(mapping);
-        const std::size_t count = static_cast<std::size_t>(
-            std::min<uint64_t>(size, kHeaderBytes));
-        out.signatureHex = toHex(bytes, count);
-        out.signatureText = printablePrefix(bytes, count);
-        if (ext == ".ff") {
-            const std::string magic(reinterpret_cast<const char*>(bytes), std::min<std::size_t>(8, count));
-            out.headerStatus = (magic == "TAffu100" || magic == "TAff0100")
-                ? "MAGIC T6 RECONOCIDO" : "MAGIC NO RECONOCIDO";
+    if (bytesRead > 0) {
+        out.signatureHex = toHex(header.data(), bytesRead);
+        out.signatureText = printablePrefix(header.data(), bytesRead);
+    }
+
+    if (ext == ".ff") {
+        if (bytesRead < 8) {
+            out.headerStatus = "FF TRUNCADO: MENOS DE 8 BYTES";
         } else {
-            out.headerStatus = "IPAK: SOLO INVENTARIO";
+            const std::string magic(reinterpret_cast<const char*>(header.data()), 8);
+            out.headerStatus = (magic == "TAffu100" || magic == "TAff0100")
+                ? (bytesRead < kHeaderBytes ? "MAGIC T6 RECONOCIDO · HEADER PARCIAL"
+                                            : "MAGIC T6 RECONOCIDO")
+                : "MAGIC NO RECONOCIDO";
         }
-        ::munmap(mapping, static_cast<std::size_t>(size));
+    } else {
+        out.headerStatus = bytesRead == 0 ? "IPAK VACÍO O NO LEGIBLE"
+                                          : "IPAK: SOLO INVENTARIO";
     }
 
     ::close(fd);
