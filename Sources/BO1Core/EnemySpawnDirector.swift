@@ -25,7 +25,8 @@ public struct EnemySpawnDirector: Sendable {
         maximumActiveEnemies: Int = 6,
         spawnInterval: TimeInterval = 1.5
     ) {
-        self.maximumActiveEnemies = max(1, maximumActiveEnemies)
+        // Keep the prototype's active-enemy budget bounded for mobile memory and CPU use.
+        self.maximumActiveEnemies = min(max(1, maximumActiveEnemies), 24)
         let safeInterval = spawnInterval.isFinite ? spawnInterval : 1.5
         self.spawnInterval = min(max(safeInterval, 0.05), 60)
     }
