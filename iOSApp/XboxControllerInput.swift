@@ -6,6 +6,9 @@ struct XboxControllerSnapshot {
     let leftY: Float
     let firePressed: Bool
     let reloadPressed: Bool
+    let grenadePressed: Bool
+    let monkeyBombPressed: Bool
+    let claymorePressed: Bool
 }
 
 final class XboxControllerInput {
@@ -22,13 +25,16 @@ final class XboxControllerInput {
 
     func snapshot() -> XboxControllerSnapshot {
         guard let pad = GCController.controllers().first?.extendedGamepad else {
-            return XboxControllerSnapshot(leftX: 0, leftY: 0, firePressed: false, reloadPressed: false)
+            return XboxControllerSnapshot(leftX: 0, leftY: 0, firePressed: false, reloadPressed: false, grenadePressed: false, monkeyBombPressed: false, claymorePressed: false)
         }
         return XboxControllerSnapshot(
             leftX: pad.leftThumbstick.xAxis.value,
             leftY: pad.leftThumbstick.yAxis.value,
-            firePressed: pad.rightTrigger.isPressed || pad.rightShoulder.isPressed,
-            reloadPressed: pad.buttonX.isPressed
+            firePressed: pad.rightTrigger.isPressed,
+            reloadPressed: pad.buttonX.isPressed,
+            grenadePressed: pad.rightShoulder.isPressed,
+            monkeyBombPressed: pad.buttonY.isPressed,
+            claymorePressed: pad.buttonB.isPressed
         )
     }
 }
