@@ -78,12 +78,15 @@ final class Xbox360FolderManager: ObservableObject {
 
     func scanFastFileNames() {
         guard let folderURL else { detectedFastFiles = []; return }
-        let files = (try? FileManager.default.contentsOfDirectory(
-            at: folderURL, includingPropertiesForKeys: [.isRegularFileKey], options: [.skipsHiddenFiles]
-        )) ?? []
-        let names = Set(files.filter { $0.pathExtension.lowercased() == "ff" }
-            .map { $0.lastPathComponent.lowercased() })
-        detectedFastFiles = knownFastFiles.keys.filter { names.contains($0) }.sorted()
+        do {
+            let inventory = try FFEntityBinder().scan(folderURL: folderURL)
+            detectedFastFiles = Array(Set(inventory.records
+                .filter { $0.kind == .fastFile }
+                .map { $0.fileName.lowercased() })).sorted()
+        } catch {
+            detectedFastFiles = []
+            print("Could not scan linked fastfile folder: \\(error)")
+        }
     }
 
     func containsFastFile(_ filename: String) -> Bool { detectedFastFiles.contains(filename.lowercased()) }
