@@ -23,6 +23,24 @@ public struct ZombiesRuntime: Sendable {
         )
     }
 
+    /// Creates a runtime using a named device profile's active-enemy budget.
+    /// Rendering FPS and scale are consumed by the app's renderer separately.
+    public init(
+        configuration: EngineConfiguration,
+        initialTargetCount: Int = 6,
+        targetGrowthPerRound: Int = 2,
+        maximumTargetCount: Int = 100,
+        spawnInterval: TimeInterval = 1.5
+    ) {
+        self.session = ZombiesGameSession(
+            initialTargetCount: initialTargetCount,
+            targetGrowthPerRound: targetGrowthPerRound,
+            maximumTargetCount: maximumTargetCount,
+            maximumActiveEnemies: configuration.maximumActiveEnemies,
+            spawnInterval: spawnInterval
+        )
+    }
+
     public var state: ZombiesRuntimeState {
         ZombiesRuntimeState(
             game: session.state,
