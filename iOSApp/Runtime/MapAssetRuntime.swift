@@ -123,9 +123,16 @@ final class MapAssetRuntime {
             switch file.status {
             case .supportedModel:
                 let asset = MDLAsset(url: file.url, vertexDescriptor: nil, bufferAllocator: allocator)
-                let loaded = try MTKMesh.newMeshes(asset: asset, device: device)
-                meshes.append(contentsOf: loaded.0)
-                sources.append(file.url)
+                let modelObjects = asset.childObjects(of: MDLMesh.self)
+                var convertedMeshes: [MTKMesh] = []
+                for object in modelObjects {
+                    guard let modelMesh = object as? MDLMesh else { continue }
+                    convertedMeshes.append(try MTKMesh(mesh: modelMesh, device: device))
+                }
+                meshes.append(contentsOf: convertedMeshes)
+                if !convertedMeshes.isEmpty {
+                    sources.append(file.url)
+                }
 
             case .supportedTexture:
                 let texture = try textureLoader.newTexture(URL: file.url, options: [
