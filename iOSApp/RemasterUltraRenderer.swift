@@ -27,11 +27,11 @@ final class RemasterUltraRenderer: NSObject, MTKViewDelegate {
     }
 
     private struct MaterialUniforms {
-        var baseColor: SIMD4<Float> = SIMD4(1, 1, 1, 1)
-        var metallic: Float = 0.05
-        var roughness: Float = 0.72
-        var normalScale: Float = 1
-        var specularScale: Float = 1
+        var baseColor: SIMD4<Float16> = SIMD4<Float16>(1, 1, 1, 1)
+        var metallic: Float16 = 0.05
+        var roughness: Float16 = 0.72
+        var normalScale: Float16 = 1
+        var specularScale: Float16 = 1
     }
 
     private struct MeshGPU {
@@ -278,7 +278,18 @@ final class RemasterUltraRenderer: NSObject, MTKViewDelegate {
             storage: .private, usage: .renderTarget)
     }
 
-    /// Call from the weapon loader. Projection must use a 0.01 near plane.
+    /// Builds a perspective matrix for a first-person weapon with the requested 0.01 near plane.
+    func makeViewModelProjection(aspectRatio: Float) -> simd_float4x4 {
+        let projection = Matrix4x4.perspective(
+            verticalFieldOfView: .pi / 3,
+            aspectRatio: aspectRatio,
+            near: 0.01,
+            far: 100
+        )
+        return matrixFromCore(projection)
+    }
+
+    /// Call from the weapon loader. Pass makeViewModelProjection(aspectRatio:) as projection.
     func setViewModel(vertexBuffer: MTLBuffer, indexBuffer: MTLBuffer, indexCount: Int,
                       modelMatrix: simd_float4x4, projection: simd_float4x4) {
         viewModelVertexBuffer = vertexBuffer
