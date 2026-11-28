@@ -237,7 +237,7 @@ struct Playable3DMapView: View {
             }
         }
         .preferredColorScheme(.dark)
-        .onAppear { startIfNeeded() }
+        .onAppear { startIfNeeded() }\n        .onDisappear { worldController.unloadMap() }
         .onReceive(Timer.publish(every: 1.0 / 30.0, on: .main, in: .common).autoconnect()) { _ in
             let steps = simulationClock.advance(realDelta: 1.0 / 30.0)
             for _ in 0..<steps {
