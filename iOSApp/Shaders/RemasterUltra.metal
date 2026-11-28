@@ -78,7 +78,7 @@ fragment half4 remasterFragment(
                         half3(in.bitangent) * mapN.y +
                         half3(in.normal) * mapN.z);
     half3 V = normalize(half3(u.cameraFogDensity.xyz - in.worldPosition));
-    half3 L = normalize(half3(-u.lightDirection));
+    half3 L = normalize(half3(-u.lightDirectionAmbient.xyz));
     half3 H = normalize(V + L);
     half specR = specularMap.sample(materialSampler, in.uv).r;
     half roughness = clamp(1.0h - specR * m.specularScale, 0.08h, 0.95h);
@@ -110,7 +110,7 @@ fragment half4 remasterFragment(
         visibility /= 9.0;
     }
     half3 R = reflect(-V, N);
-    half3 ibl = environmentMap.sample(materialSampler, R, level(roughness*6.0h)).rgb;
+    half3 ibl = environmentMap.sample(materialSampler, float3(R), level(float(roughness) * 6.0)).rgb;
     half3 direct = (diffuse+specular) * half3(u.lightColor.xyz) * ndl * half(visibility);
     half3 hemi = albedo * mix(0.12h, 0.32h, saturate(N.y*0.5h+0.5h)) * half(u.lightDirectionAmbient.w);
     half3 color = direct + hemi + ibl * F;
