@@ -1,6 +1,6 @@
 import Foundation
 
-public enum PerkID: String, CaseIterable, Codable, Sendable {
+public enum PerkID: String, CaseIterable, Codable, Hashable, Sendable {
     case juggernog, quickRevive, speedCola, doubleTapRootBeer
     case phdFlopper, staminUp, deadshotDaiquiri, muleKick
 }
