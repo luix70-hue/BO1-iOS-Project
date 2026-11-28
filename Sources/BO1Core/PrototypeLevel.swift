@@ -3,6 +3,7 @@ import Foundation
 /// Original test room assembled from reusable primitives and the shared mesh batcher.
 public struct PrototypeLevel: Sendable {
     public let geometry: MeshGeometry
+    public let geometries: [MeshGeometry]
     public let collisionWorld: CollisionWorld
 
     public init() {
@@ -36,7 +37,8 @@ public struct PrototypeLevel: Sendable {
             )
         }
         let batches = MeshBatchBuilder.build(instances: instances)
-        geometry = batches.first ?? PrimitiveMeshes.unitCube
+        geometries = batches.isEmpty ? [PrimitiveMeshes.unitCube] : batches
+        geometry = geometries[0]
 
         collisionWorld = CollisionWorld(obstacles: [
             CollisionBox(minimum: Vector3(x: -5, y: 0, z: -6), maximum: Vector3(x: 5, y: 3, z: -5.82)),
