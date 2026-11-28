@@ -24,6 +24,7 @@ public final class InteractiveWorldController {
     private var nodes: [WorldInteraction: SCNNode] = [:]
     private var boxLid: SCNNode?
     private var displayedWeapon: SCNNode?
+    private var teddyBearNode: SCNNode?
     private var animationClock: Float = 0
 
     public init(boxPosition: SIMD3<Float> = SIMD3<Float>(0, 0, -4),
