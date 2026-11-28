@@ -3,9 +3,20 @@ import MetalKit
 
 @main
 struct BO1NativeApp: App {
+    @StateObject private var folderManager = ExternalGameFolderManager.shared
+    @State private var enteredWithoutFolder = false
+
     var body: some Scene {
         WindowGroup {
-            MapMenuView()
+            Group {
+                if folderManager.hasLinkedFolder || enteredWithoutFolder {
+                    MapMenuView()
+                } else {
+                    FolderSetupView {
+                        enteredWithoutFolder = true
+                    }
+                }
+            }
         }
     }
 }
