@@ -369,11 +369,7 @@ struct Playable3DMapView: View {
         }
 
         for zombie in zombies {
-            let dx = camera.position.x - zombie.position.x
-            let dz = camera.position.z - zombie.position.z
-            let length = max(0.001, sqrt(dx * dx + dz * dz))
-            zombie.position.x += dx / length * 0.12
-            zombie.position.z += dz / length * 0.12
+            advanceZombie(zombie, toward: camera, delta: delta)
         }
 
         if zombies.contains(where: { distance($0.position, camera.position) < 2.2 }), damageClock >= 1.0 {
@@ -381,6 +377,28 @@ struct Playable3DMapView: View {
             damageClock = 0
             status = "¡TE ESTÁN ALCANZANDO!"
             if health == 0 { gameOver = true }
+        }
+    }
+
+    /// Moves enemies toward the player while sliding along walls instead of walking through them.
+    private func advanceZombie(_ zombie: SCNNode, toward camera: SCNNode, delta: TimeInterval) {
+        let dx = camera.position.x - zombie.position.x
+        let dz = camera.position.z - zombie.position.z
+        let length = max(0.001, sqrt(dx * dx + dz * dz))
+        let speed = min(0.22, 0.12 + Float(round) * 0.006)
+        let step = speed * Float(min(max(delta, 0), 0.5))
+        let proposedX = zombie.position.x + dx / length * step
+        let proposedZ = zombie.position.z + dz / length * step
+        let isKino = map.id == "kino-der-toten"
+
+        let boundedX = min(max(proposedX, isKino ? -9.7 : -30.5), isKino ? 9.7 : 30.5)
+        let boundedZ = min(max(proposedZ, isKino ? -14.0 : -38.0), isKino ? 13.8 : 22.0)
+
+        if isKino || canOccupy(x: boundedX, z: zombie.position.z) {
+            zombie.position.x = boundedX
+        }
+        if isKino || canOccupy(x: zombie.position.x, z: boundedZ) {
+            zombie.position.z = boundedZ
         }
     }
 
