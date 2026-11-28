@@ -24,7 +24,7 @@ struct MetalMeshTestView: UIViewRepresentable {
         view.isPaused = false
         view.enableSetNeedsDisplay = false
 
-        if let renderer = MetalMeshRenderer(view: view) {
+        if let renderer = RemasterUltraRenderer(view: view) {
             context.coordinator.renderer = renderer
             view.delegate = renderer
             let pan = UIPanGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.handlePan(_:)))
@@ -41,7 +41,7 @@ struct MetalMeshTestView: UIViewRepresentable {
 
     final class Coordinator: NSObject {
         // Keep the renderer alive for as long as the MTKView uses it.
-        var renderer: MetalMeshRenderer?
+        var renderer: RemasterUltraRenderer?
 
         @objc func handlePan(_ recognizer: UIPanGestureRecognizer) {
             guard let view = recognizer.view else { return }
