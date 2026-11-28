@@ -129,7 +129,7 @@ enum LowPolyMapScene {
         let ambient = SCNNode()
         let ambientLight = SCNLight()
         ambientLight.type = .ambient
-        ambientLight.intensity = 650
+        ambientLight.intensity = 420
         ambientLight.color = UIColor(white: 0.72, alpha: 1)
         ambient.light = ambientLight
         root.addChildNode(ambient)
@@ -137,7 +137,7 @@ enum LowPolyMapScene {
         let key = SCNNode()
         let light = SCNLight()
         light.type = .directional
-        light.intensity = 950
+        light.intensity = 850
         light.castsShadow = true
         light.shadowRadius = 4
         light.shadowSampleCount = 4
@@ -150,8 +150,10 @@ enum LowPolyMapScene {
         let camera = SCNCamera()
         camera.fieldOfView = 68
         camera.wantsHDR = true
-        camera.bloomIntensity = 0.14
-        camera.bloomThreshold = 1.25
+        camera.bloomIntensity = 0.20
+        camera.bloomThreshold = 1.18
+        camera.vignettingIntensity = 0.22
+        camera.vignettingPower = 1.15
         camera.zNear = 0.1
         camera.zFar = 90
         let cameraNode = SCNNode()
