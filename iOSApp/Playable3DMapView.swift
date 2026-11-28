@@ -272,9 +272,31 @@ struct Playable3DMapView: View {
         }
 
         let isKino = map.id == "kino-der-toten"
-        let x = Float.random(in: isKino ? -8...8 : -28...28)
-        let z = Float.random(in: isKino ? -13 ... -7 : -36 ... 19)
-        zombie.position = SCNVector3(x, 0, z)
+        var spawnPosition = SCNVector3(
+            Float.random(in: isKino ? -8...8 : -28...28),
+            0,
+            Float.random(in: isKino ? -13 ... -7 : -36 ... 19)
+        )
+        if let camera = playerCamera() {
+            var foundValidSpawn = false
+            for _ in 0..<16 {
+                let candidateX = Float.random(in: isKino ? -8...8 : -28...28)
+                let candidateZ = Float.random(in: isKino ? -13 ... -7 : -36 ... 19)
+                let farEnough = distance(
+                    SCNVector3(candidateX, 0, candidateZ),
+                    camera.position
+                ) > 8
+                if farEnough && (isKino || canOccupy(x: candidateX, z: candidateZ)) {
+                    spawnPosition = SCNVector3(candidateX, 0, candidateZ)
+                    foundValidSpawn = true
+                    break
+                }
+            }
+            if !foundValidSpawn {
+                status = "ENEMIGO ENTRANDO AL MAPA"
+            }
+        }
+        zombie.position = spawnPosition
         scene.rootNode.addChildNode(zombie)
         zombies.append(zombie)
     }
