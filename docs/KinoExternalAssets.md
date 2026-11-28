@@ -1,0 +1,29 @@
+# Kino external assets
+
+The linked folder can contain:
+
+```
+NightShiftImport/
+  maps/       # OBJ, DAE or USDZ models
+  textures/   # PNG, JPG, JPEG, TIF or TIFF images
+  placements.json  # optional model transforms
+```
+
+`placements.json` is optional. Model names must match the imported filename, including extension. Positions are clamped to the prototype theater bounds; rotations are radians; scale is clamped to a safe range.
+
+```json
+{
+  "placements": [
+    {
+      "model": "theater_prop.obj",
+      "position": [-2.0, 0.0, -4.0],
+      "rotation": [0.0, 1.5708, 0.0],
+      "scale": 1.0
+    }
+  ]
+}
+```
+
+Without a matching entry, imported models are arranged in a simple grid. Textures are associated by material name (for example, `brick` can match `brick_albedo.png`).
+
+Call of Duty `.ff` and `.ipak` files are only inventoried by the current app; this loader does not decode their proprietary contents.
