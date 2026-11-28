@@ -84,6 +84,13 @@ bool inspectOne(const fs::path& path, const fs::path& root, PackageRecord& out) 
             std::min<uint64_t>(size, kHeaderBytes));
         out.signatureHex = toHex(bytes, count);
         out.signatureText = printablePrefix(bytes, count);
+        if (ext == ".ff") {
+            const std::string magic(reinterpret_cast<const char*>(bytes), std::min<std::size_t>(8, count));
+            out.headerStatus = (magic == "TAffu100" || magic == "TAff0100")
+                ? "MAGIC T6 RECONOCIDO" : "MAGIC NO RECONOCIDO";
+        } else {
+            out.headerStatus = "IPAK: SOLO INVENTARIO";
+        }
         ::munmap(mapping, static_cast<std::size_t>(size));
     }
 
