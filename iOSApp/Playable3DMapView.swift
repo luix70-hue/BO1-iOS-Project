@@ -303,10 +303,7 @@ struct Playable3DMapView: View {
         zombies.removeAll { $0 === target }
         points += 100
         status = "+100 PUNTOS"
-        if kills >= 6 {
-                round += 1
-            status = "RONDA \(round)"
-        }
+
     }
 
     private func reloadWeapon() {
@@ -381,7 +378,6 @@ struct Playable3DMapView: View {
         health = 100
         points = 500
         round = 1
-        kills = 0
         spawnClock = 0
         damageClock = 0
         gameOver = false
