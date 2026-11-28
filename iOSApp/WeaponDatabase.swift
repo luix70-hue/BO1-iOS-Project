@@ -40,7 +40,7 @@ public enum WeaponDatabase {
             headshotMultiplier: 1, roundsPerMinute: 240, magazineSize: 8, reserveAmmo: 80,
             reloadDuration: 2.4, recoil: SIMD2(1.2, 0.8), fireMode: .semiAutomatic,
             damageType: .explosive, wallBuyPrice: nil, isPackAPunched: true,
-            pelletsOrProjectiles: 1, explosionRadius: 5.0),
+            pelletsOrProjectiles: 2, explosionRadius: 5.0),
         .mp40: .init(id: .mp40, displayName: "MP40", baseDamage: 30, headshotMultiplier: 4,
             roundsPerMinute: 600, magazineSize: 32, reserveAmmo: 192, reloadDuration: 2.6,
             recoil: SIMD2(0.42, 0.22), fireMode: .automatic, damageType: .bullet,
