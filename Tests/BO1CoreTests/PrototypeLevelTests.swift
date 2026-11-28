@@ -19,7 +19,7 @@ final class PrototypeLevelTests: XCTestCase {
         })
         XCTAssertEqual(
             level.geometries.reduce(0) { $0 + $1.triangleCount },
-            level.geometries.reduce(0) { $0 + $1.indices.count / 3 }
+            PrimitiveMeshes.unitCube.triangleCount * 7
         )
     }
 
