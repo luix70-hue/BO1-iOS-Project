@@ -118,6 +118,9 @@ enum LowPolyMapScene {
         // Shared architectural finish for the connected multi-room layout.
         addWorldDetail(root, theme: theme)
 
+        // Map-specific BO1 perk-machine props (visual only; gameplay purchases are separate).
+        MapPerkMachineInstaller.install(mapID: mapID, in: root)
+
         // Simple perimeter lights; no expensive dynamic shadows on this tier.
         for x: Float in [-13, -7, 7, 13] {
             let lamp = SCNNode(geometry: SCNSphere(radius: 0.25))
