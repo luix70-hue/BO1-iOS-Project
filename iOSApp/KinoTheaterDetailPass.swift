@@ -94,7 +94,7 @@ enum KinoTheaterDetailPass {
                 let plate = SCNNode(geometry: SCNCylinder(radius: 0.34, height: 0.10))
                 plate.name = "kinoWallMedallion_\(side)_\(index)"
                 plate.position = SCNVector3(side * 10.38, 6.1, z)
-                plate.eulerAngles.x = .pi / 2
+                plate.eulerAngles.z = .pi / 2
                 plate.geometry?.firstMaterial = makeMaterial(
                     UIColor(red: 0.49, green: 0.32, blue: 0.18, alpha: 1),
                     roughness: 0.62,
