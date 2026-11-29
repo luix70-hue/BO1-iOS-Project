@@ -505,22 +505,64 @@ private struct GameSceneView: UIViewRepresentable {
         view.scene = scene
         view.pointOfView = pointOfView
         view.backgroundColor = .black
-        // Use the iPhone's native pixel density (12 mini landscape is 2340x1080).
+        // High-quality mobile preset: sharp output with a small render-scale
+        // reduction to leave GPU headroom on devices such as iPhone 12 mini.
         let nativeScale = view.window?.screen.nativeScale ?? UIScreen.main.nativeScale
-        view.contentScaleFactor = nativeScale
-        view.layer.contentsScale = nativeScale
+        let renderScale = nativeScale * 0.90
+        view.contentScaleFactor = renderScale
+        view.layer.contentsScale = renderScale
         view.autoenablesDefaultLighting = true
-        view.antialiasingMode = .multisampling4X
+        view.antialiasingMode = .multisampling2X
+        view.isJitteringEnabled = true
         view.preferredFramesPerSecond = 60
         view.rendersContinuously = true
         view.isPlaying = true
         view.delegate = context.coordinator
+        applyMobileCinematicPreset(to: scene)
         return view
     }
 
     func updateUIView(_ view: SCNView, context: Context) {
         if view.scene !== scene { view.scene = scene }
         if view.pointOfView !== pointOfView { view.pointOfView = pointOfView }
+        applyMobileCinematicPreset(to: scene)
+    }
+
+    /// COD-Mobile-inspired presentation preset, tuned to avoid forcing full
+    /// native-resolution 4x MSAA on the A14 GPU.
+    private func applyMobileCinematicPreset(to scene: SCNScene) {
+        scene.lightingEnvironment.intensity = 0.85
+        scene.lightingEnvironment.contents = UIColor(
+            red: 0.30, green: 0.34, blue: 0.43, alpha: 1
+        )
+
+        scene.rootNode.enumerateChildNodes { node, _ in
+            guard let camera = node.camera else { return }
+            camera.wantsHDR = true
+            camera.wantsExposureAdaptation = true
+            camera.exposureOffset = 0.15
+            camera.bloomIntensity = 0.12
+            camera.bloomThreshold = 1.15
+            camera.bloomBlurRadius = 4.0
+            camera.vignettingIntensity = 0.22
+            camera.vignettingPower = 0.8
+            camera.colorFringeIntensity = 0.15
+        }
+
+        // Limit real-time shadow maps to the two most important lights.
+        var shadowLights = 0
+        scene.rootNode.enumerateChildNodes { node, stop in
+            guard let light = node.light else { return }
+            if (light.type == .spot || light.type == .directional), shadowLights < 2 {
+                light.castsShadow = true
+                light.shadowMapSize = CGSize(width: 1024, height: 1024)
+                light.shadowSampleCount = 4
+                light.shadowRadius = 3.0
+                shadowLights += 1
+            } else if light.type == .omni {
+                light.castsShadow = false
+            }
+        }
     }
 
     final class Coordinator: NSObject, SCNSceneRendererDelegate {
