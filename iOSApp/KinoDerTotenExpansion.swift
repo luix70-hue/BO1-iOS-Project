@@ -211,6 +211,7 @@ enum KinoDerTotenExpansion {
         let geometry = SCNBox(width: CGFloat(size.x), height: CGFloat(size.y),
                               length: CGFloat(size.z), chamferRadius: 0.04)
         geometry.firstMaterial = material(color)
+        KinoTextureLibrary.apply(to: geometry, named: name)
         let node = SCNNode(geometry: geometry)
         node.name = name
         node.position = position
