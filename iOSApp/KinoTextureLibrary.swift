@@ -47,6 +47,25 @@ enum KinoTextureLibrary {
         material.diffuse.mipFilter = .linear
         material.diffuse.minificationFilter = .linear
         material.diffuse.magnificationFilter = .linear
-        material.roughness.contents = 0.82
+
+        // Tile the surface artwork across large theater pieces instead of
+        // stretching one image over an entire wall or floor section.
+        let repeatX: Float
+        let repeatY: Float
+        if lowercased.contains("floor") || lowercased.contains("carpet") {
+            repeatX = 3.0
+            repeatY = 5.0
+        } else if lowercased.contains("curtain") || lowercased.contains("stagewing") {
+            repeatX = 2.0
+            repeatY = 2.0
+        } else {
+            repeatX = 3.0
+            repeatY = 2.0
+        }
+        material.diffuse.contentsTransform = SCNMatrix4MakeScale(repeatX, repeatY, 1)
+        material.lightingModel = .physicallyBased
+        material.roughness.contents = 0.9
+        material.metalness.contents = 0.03
+        material.specular.contents = UIColor(white: 0.12, alpha: 1)
     }
 }

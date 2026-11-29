@@ -270,6 +270,7 @@ enum KinoRemasteredScene {
 
         // Add connected Kino-inspired rooms around the existing theater shell.
         KinoDerTotenExpansion.add(to: root)
+        KinoTheaterDetailPass.add(to: root)
 
         let camera = SCNCamera()
         camera.fieldOfView = 72
