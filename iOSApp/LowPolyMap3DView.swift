@@ -73,6 +73,7 @@ enum LowPolyMapScene {
         if mapID == "moon" {
             addMoonWorld(root)
             applyMoonMaterials(root)
+            MapAtmosphereEffects.addMoonAtmosphere(to: root)
         } else {
             // Other maps retain their existing connected prototype layout.
             addConnectedWorld(root, theme: theme)
