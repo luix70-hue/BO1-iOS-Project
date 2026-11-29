@@ -275,7 +275,7 @@ struct Playable3DMapView: View {
         let zombie = SCNNode()
         zombie.name = "prototypeZombie"
 
-        let skin = zombieMaterial(UIColor(red: 0.43, green: 0.48, blue: 0.34, alpha: 1))
+        let skin = zombieSkinMaterial()
         let tornClothes = zombieMaterial(UIColor(red: 0.19, green: 0.24, blue: 0.18, alpha: 1))
         let darkClothes = zombieMaterial(UIColor(red: 0.10, green: 0.12, blue: 0.10, alpha: 1))
 
@@ -381,6 +381,30 @@ struct Playable3DMapView: View {
         material.lightingModel = .physicallyBased
         material.roughness.contents = 0.92
         material.metalness.contents = 0.0
+        return material
+    }
+
+    /// Loads the user-provided zombie PBR maps from the app resources.
+    /// If a map is missing, the zombie still renders with its fallback material.
+    private func zombieSkinMaterial() -> SCNMaterial {
+        let material = zombieMaterial(UIColor(red: 0.43, green: 0.48, blue: 0.34, alpha: 1))
+        let bundle = Bundle.main
+
+        if let url = bundle.url(forResource: "Zombie_Albedo_1K", withExtension: "png",
+                                subdirectory: "UserAssets/Zombies/Textures/Albedo"),
+           let image = UIImage(contentsOfFile: url.path) {
+            material.diffuse.contents = image
+        }
+        if let url = bundle.url(forResource: "Zombie_Normal_1K", withExtension: "png",
+                                subdirectory: "UserAssets/Zombies/Textures/Normal"),
+           let image = UIImage(contentsOfFile: url.path) {
+            material.normal.contents = image
+        }
+        if let url = bundle.url(forResource: "Zombie_Roughness_1K", withExtension: "png",
+                                subdirectory: "UserAssets/Zombies/Textures/Roughness"),
+           let image = UIImage(contentsOfFile: url.path) {
+            material.roughness.contents = image
+        }
         return material
     }
 
