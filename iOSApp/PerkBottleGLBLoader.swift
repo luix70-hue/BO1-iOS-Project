@@ -158,7 +158,7 @@ enum PerkBottleGLBLoader {
                 (boundsMin.z + boundsMax.z) * 0.5
             )
             let fitted = SCNNode()
-            fitted.name = "bundledPerkBottle_\\(key)"
+            fitted.name = "bundledPerkBottle_" + key
             fitted.pivot = SCNMatrix4MakeTranslation(center.x, center.y, center.z)
             fitted.scale = SCNVector3(0.46 / modelHeight, 0.46 / modelHeight, 0.46 / modelHeight)
             fitted.position = position
