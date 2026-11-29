@@ -68,6 +68,7 @@ enum KinoDerTotenExpansion {
         addProjectorEquipment(root, at: SCNVector3(-31, 0, 42), metal: trim)
         addAlleyProps(root, at: SCNVector3(28, 0, 39), wood: trim)
         addUpperBalconyDetails(root, at: SCNVector3(0, 0, 68), trim: trim)
+        addSurvivalLandmarks(root)
     }
 
     private static func addRoom(_ root: SCNNode, _ room: Room, floor: UIColor, trim: UIColor) {
@@ -146,6 +147,50 @@ enum KinoDerTotenExpansion {
                     SCNVector3(0.35, 7.6, length), wall)
             }
         }
+    }
+
+    /// Visual placeholders for the four perks and two classic interactable stations.
+    /// Purchase, randomization and upgrade gameplay are not implemented yet.
+    private static func addSurvivalLandmarks(_ root: SCNNode) {
+        addPerkMachine(root, name: "Juggernog", at: SCNVector3(-8.2, 0, 40), accent: UIColor(red: 0.72, green: 0.12, blue: 0.10, alpha: 1))
+        addPerkMachine(root, name: "SpeedCola", at: SCNVector3(8.2, 0, 40), accent: UIColor(red: 0.16, green: 0.55, blue: 0.24, alpha: 1))
+        addPerkMachine(root, name: "QuickRevive", at: SCNVector3(-22, 0, 39), accent: UIColor(red: 0.12, green: 0.32, blue: 0.82, alpha: 1))
+        addPerkMachine(root, name: "DoubleTap", at: SCNVector3(22, 0, 39), accent: UIColor(red: 0.72, green: 0.62, blue: 0.12, alpha: 1))
+        addMysteryBox(root, at: SCNVector3(-28, 0, 67))
+        addPackAPunch(root, at: SCNVector3(0, 0, 68))
+    }
+
+    private static func addPerkMachine(_ root: SCNNode, name: String, at p: SCNVector3, accent: UIColor) {
+        box(root, "kinoMachine\(name)_body", SCNVector3(p.x, 1.45, p.z),
+            SCNVector3(1.65, 2.9, 1.25), UIColor(white: 0.075, alpha: 1))
+        box(root, "kinoMachine\(name)_panel", SCNVector3(p.x, 2.0, p.z - 0.66),
+            SCNVector3(1.25, 1.0, 0.08), accent)
+        let bottle = SCNCylinder(radius: 0.22, height: 0.7)
+        bottle.firstMaterial = material(accent, emissive: true)
+        let bottleNode = SCNNode(geometry: bottle)
+        bottleNode.name = "kinoMachine\(name)_bottle"
+        bottleNode.position = SCNVector3(p.x, 2.2, p.z - 0.73)
+        root.addChildNode(bottleNode)
+        box(root, "kinoMachine\(name)_base", SCNVector3(p.x, 0.18, p.z),
+            SCNVector3(1.9, 0.25, 1.5), UIColor(white: 0.035, alpha: 1))
+    }
+
+    private static func addMysteryBox(_ root: SCNNode, at p: SCNVector3) {
+        box(root, "kinoMysteryBox_base", SCNVector3(p.x, 0.65, p.z),
+            SCNVector3(2.4, 1.3, 1.5), UIColor(red: 0.28, green: 0.16, blue: 0.07, alpha: 1))
+        box(root, "kinoMysteryBox_lid", SCNVector3(p.x, 1.35, p.z),
+            SCNVector3(2.5, 0.22, 1.6), UIColor(red: 0.68, green: 0.48, blue: 0.17, alpha: 1))
+        box(root, "kinoMysteryBox_glow", SCNVector3(p.x, 1.0, p.z - 0.78),
+            SCNVector3(1.2, 0.12, 0.06), UIColor(red: 0.25, green: 0.55, blue: 0.95, alpha: 1))
+    }
+
+    private static func addPackAPunch(_ root: SCNNode, at p: SCNVector3) {
+        box(root, "kinoPackAPunch_base", SCNVector3(p.x, 0.65, p.z - 5),
+            SCNVector3(3.0, 1.3, 2.2), UIColor(red: 0.12, green: 0.16, blue: 0.22, alpha: 1))
+        box(root, "kinoPackAPunch_top", SCNVector3(p.x, 1.45, p.z - 5),
+            SCNVector3(2.6, 0.35, 1.9), UIColor(red: 0.20, green: 0.48, blue: 0.78, alpha: 1))
+        box(root, "kinoPackAPunch_light", SCNVector3(p.x, 2.0, p.z - 5),
+            SCNVector3(1.8, 0.08, 0.08), UIColor(red: 0.28, green: 0.68, blue: 1, alpha: 1))
     }
 
     private static func addLobbyDesk(_ root: SCNNode, at p: SCNVector3, wood: UIColor) {
