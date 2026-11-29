@@ -102,7 +102,7 @@ enum ExclusivePerkMachineAssets {
         let titleWidth = max(0.01, bounds.max.x - bounds.min.x)
         let titleScale = min(1.0, (width*0.76)/titleWidth)
         titleNode.scale = SCNVector3(Float(titleScale), Float(titleScale), Float(titleScale))
-        titleNode.position = SCNVector3(Float(-titleWidth*titleScale/2), Float(height*0.755), Float(front-0.13))
+        titleNode.position = SCNVector3(Float(-(titleWidth * titleScale) / 2.0), Float(height*0.755), Float(front-0.13))
         titleNode.eulerAngles.y = Float.pi
         root.addChildNode(titleNode)
 
@@ -147,7 +147,7 @@ enum ExclusivePerkMachineAssets {
             bottle.firstMaterial = material(perk.badge, roughness: 0.22, metalness: 0.05, emission: perk.badge.withAlphaComponent(0.10))
             let bottleNode = SCNNode(geometry: bottle)
             bottleNode.name = "perkBottle"
-            bottleNode.position = SCNVector3(side*0.17, Float(height*0.43), Float(front-0.15))
+            bottleNode.position = SCNVector3(Float(side * 0.17), Float(height * 0.43), Float(front - 0.15))
             root.addChildNode(bottleNode)
         }
         panel("coinPlate", x: width*0.31, y: height*0.44, z: front-0.055,
