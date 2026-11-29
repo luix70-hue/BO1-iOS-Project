@@ -306,7 +306,7 @@ enum KinoDerTotenExpansion {
         let node = SCNNode(geometry: geometry)
         node.name = name
         let (minimum, maximum) = geometry.boundingBox
-        let naturalWidth = maximum.x - minimum.x
+        let naturalWidth = CGFloat(maximum.x - minimum.x)
         let scale = naturalWidth > 0 ? min(1.0, CGFloat(maxWidth) / naturalWidth) : 1.0
         node.scale = SCNVector3(Float(scale), Float(scale), Float(scale))
         node.position = position
