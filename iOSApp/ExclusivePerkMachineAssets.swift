@@ -100,9 +100,9 @@ enum ExclusivePerkMachineAssets {
         titleNode.name = "machineTitle"
         let bounds = lettering.boundingBox
         let titleWidth = max(0.01, bounds.max.x - bounds.min.x)
-        let titleScale = min(1.0, (width*0.76)/titleWidth)
-        titleNode.scale = SCNVector3(Float(titleScale), Float(titleScale), Float(titleScale))
-        titleNode.position = SCNVector3(Float(-(titleWidth * titleScale) / 2.0), Float(height*0.755), Float(front-0.13))
+        let titleScale = Float(min(CGFloat(1.0), (width * 0.76) / CGFloat(titleWidth)))
+        titleNode.scale = SCNVector3(titleScale, titleScale, titleScale)
+        titleNode.position = SCNVector3(Float(-(CGFloat(titleWidth) * CGFloat(titleScale)) / 2.0), Float(height * 0.755), Float(front - 0.13))
         titleNode.eulerAngles.y = Float.pi
         root.addChildNode(titleNode)
 
