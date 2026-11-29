@@ -272,6 +272,7 @@ enum KinoRemasteredScene {
         KinoDerTotenExpansion.add(to: root)
         KinoTheaterDetailPass.add(to: root)
         MapAtmosphereEffects.addKinoAtmosphere(to: root)
+        _ = PerkBottleGLBLoader.installBundledBottleDisplay(in: root)
 
         let camera = SCNCamera()
         camera.fieldOfView = 72
