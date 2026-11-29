@@ -318,6 +318,7 @@ enum KinoRemasteredScene {
         geometry.firstMaterial = material(color)
         let node = SCNNode(geometry: geometry)
         node.name = name
+        KinoTextureLibrary.apply(to: geometry, named: name)
         node.position = position
         root.addChildNode(node)
     }
