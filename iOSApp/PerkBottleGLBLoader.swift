@@ -128,24 +128,10 @@ enum PerkBottleGLBLoader {
             display.addChildNode(child.clone())
         }
 
-        var minimum = SCNVector3Zero
-        var maximum = SCNVector3Zero
-        if display.getBoundingBoxMin(&minimum, max: &maximum) {
-            let height = maximum.y - minimum.y
-            if height.isFinite && height > 0.001 {
-                let scale = 1.25 / height
-                display.scale = SCNVector3(scale, scale, scale)
-                display.position = SCNVector3(
-                    -((minimum.x + maximum.x) * 0.5) * scale,
-                    -minimum.y * scale,
-                    -((minimum.z + maximum.z) * 0.5) * scale
-                )
-            } else {
-                display.scale = SCNVector3(0.5, 0.5, 0.5)
-            }
-        } else {
-            display.scale = SCNVector3(0.5, 0.5, 0.5)
-        }
+        // Use a conservative fixed scale: SceneKit node bounding-box helpers
+        // are not consistently exposed across the iOS SDK versions used by CI.
+        display.scale = SCNVector3(0.25, 0.25, 0.25)
+        display.position = SCNVector3(0, 0.12, 0)
 
         let stand = SCNNode(geometry: SCNBox(width: 2.0, height: 0.12, length: 1.5, chamferRadius: 0.04))
         stand.name = "communityBottleDisplayStand"
