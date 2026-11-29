@@ -19,7 +19,11 @@ enum KinoTextureLibrary {
         ("wallPanel", "05_tapiz_damasco_rojo"),
         ("balcony", "01_tapiz_teatro_desgastado"),
         ("Connector", "06_muro_concreto_descascarado"),
-        ("corridor", "02_pared_yeso_ladrillo_oxidado")
+        ("corridor", "02_pared_yeso_ladrillo_oxidado"),
+        ("north", "02_pared_yeso_ladrillo_oxidado"),
+        ("south", "02_pared_yeso_ladrillo_oxidado"),
+        ("east", "02_pared_yeso_ladrillo_oxidado"),
+        ("west", "02_pared_yeso_ladrillo_oxidado")
     ]
 
     static func apply(to geometry: SCNGeometry, named nodeName: String) {
