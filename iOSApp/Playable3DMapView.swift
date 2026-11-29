@@ -269,31 +269,108 @@ struct Playable3DMapView: View {
 
     private func spawnZombie() {
         guard zombies.count < 10 else { return }
+
+        // Silueta humana más ancha: torso, pelvis, hombros, brazos y piernas separados.
+        // Las piezas usan cápsulas/cajas redondeadas para evitar el aspecto de palito.
         let zombie = SCNNode()
         zombie.name = "prototypeZombie"
-        let body = SCNCapsule(capRadius: 0.38, height: 1.35)
-        body.firstMaterial = zombieMaterial(UIColor(red: 0.25, green: 0.39, blue: 0.23, alpha: 1))
-        let bodyNode = SCNNode(geometry: body)
-        bodyNode.position = SCNVector3(0, 0.8, 0)
-        zombie.addChildNode(bodyNode)
 
-        let head = SCNNode(geometry: SCNSphere(radius: 0.34))
-        head.position = SCNVector3(0, 1.62, 0)
-        head.geometry?.firstMaterial = zombieMaterial(UIColor(red: 0.52, green: 0.57, blue: 0.40, alpha: 1))
-        zombie.addChildNode(head)
+        let skin = zombieMaterial(UIColor(red: 0.43, green: 0.48, blue: 0.34, alpha: 1))
+        let tornClothes = zombieMaterial(UIColor(red: 0.19, green: 0.24, blue: 0.18, alpha: 1))
+        let darkClothes = zombieMaterial(UIColor(red: 0.10, green: 0.12, blue: 0.10, alpha: 1))
 
-        let eyeMaterial = zombieMaterial(.red)
-        for x: Float in [-0.12, 0.12] {
-            let eye = SCNNode(geometry: SCNSphere(radius: 0.045))
-            eye.position = SCNVector3(x, 1.67, -0.29)
-            eye.geometry?.firstMaterial = eyeMaterial
-            zombie.addChildNode(eye)
+        func addBox(_ name: String, _ size: SCNVector3, _ position: SCNVector3,
+                    _ material: SCNMaterial, chamfer: CGFloat = 0.12) {
+            let geometry = SCNBox(width: CGFloat(size.x), height: CGFloat(size.y),
+                                  length: CGFloat(size.z), chamferRadius: chamfer)
+            geometry.firstMaterial = material
+            let node = SCNNode(geometry: geometry)
+            node.name = name
+            node.position = position
+            zombie.addChildNode(node)
+        }
+
+        func addLimb(_ name: String, from a: SCNVector3, to b: SCNVector3,
+                     radius: CGFloat, material: SCNMaterial) {
+            let start = SCNVector3(a.x, a.y, a.z)
+            let end = SCNVector3(b.x, b.y, b.z)
+            let dx = end.x - start.x, dy = end.y - start.y, dz = end.z - start.z
+            let length = CGFloat(sqrt(dx * dx + dy * dy + dz * dz))
+            let geometry = SCNCapsule(capRadius: radius, height: max(length, radius * 2))
+            geometry.firstMaterial = material
+            let node = SCNNode(geometry: geometry)
+            node.name = name
+            node.position = SCNVector3((a.x + b.x) * 0.5, (a.y + b.y) * 0.5, (a.z + b.z) * 0.5)
+            node.eulerAngles = SCNVector3(0, 0, -atan2(dy, dx) + Float.pi / 2)
+            zombie.addChildNode(node)
+        }
+
+        // Torso amplio y con volumen, no una sola cápsula estrecha.
+        addBox("zombieChest", SCNVector3(0.92, 0.82, 0.48), SCNVector3(0, 1.20, 0), tornClothes, chamfer: 0.20)
+        addBox("zombieAbdomen", SCNVector3(0.70, 0.48, 0.43), SCNVector3(0, 0.69, 0.015), darkClothes, chamfer: 0.15)
+        addBox("zombiePelvis", SCNVector3(0.76, 0.38, 0.46), SCNVector3(0, 0.38, 0), tornClothes, chamfer: 0.13)
+
+        // Cuello y cabeza.
+        let neck = SCNCylinder(radius: 0.16, height: 0.22)
+        neck.firstMaterial = skin
+        let neckNode = SCNNode(geometry: neck)
+        neckNode.position = SCNVector3(0, 1.70, 0)
+        zombie.addChildNode(neckNode)
+
+        let head = SCNSphere(radius: 0.31)
+        head.firstMaterial = skin
+        let headNode = SCNNode(geometry: head)
+        headNode.scale = SCNVector3(1.0, 1.12, 0.92)
+        headNode.position = SCNVector3(0, 1.99, -0.015)
+        zombie.addChildNode(headNode)
+
+        // Hombros anchos y brazos gruesos en dos segmentos.
+        for side: Float in [-1, 1] {
+            let shoulder = SCNSphere(radius: 0.25)
+            shoulder.firstMaterial = tornClothes
+            let shoulderNode = SCNNode(geometry: shoulder)
+            shoulderNode.position = SCNVector3(side * 0.53, 1.43, 0)
+            zombie.addChildNode(shoulderNode)
+
+            addLimb("zombieUpperArm", from: SCNVector3(side * 0.56, 1.40, 0),
+                    to: SCNVector3(side * 0.76, 0.98, -0.015), radius: 0.17, material: tornClothes)
+            addLimb("zombieForearm", from: SCNVector3(side * 0.76, 0.98, -0.015),
+                    to: SCNVector3(side * 0.82, 0.60, -0.12), radius: 0.135, material: skin)
+
+            let hand = SCNSphere(radius: 0.15)
+            hand.firstMaterial = skin
+            let handNode = SCNNode(geometry: hand)
+            handNode.scale = SCNVector3(0.82, 1.15, 0.72)
+            handNode.position = SCNVector3(side * 0.83, 0.46, -0.14)
+            zombie.addChildNode(handNode)
+
+            // Piernas con muslo y pantorrilla, separadas para dar una silueta real.
+            addLimb("zombieThigh", from: SCNVector3(side * 0.22, 0.34, 0),
+                    to: SCNVector3(side * 0.25, -0.24, 0.015), radius: 0.19, material: darkClothes)
+            addLimb("zombieShin", from: SCNVector3(side * 0.25, -0.24, 0.015),
+                    to: SCNVector3(side * 0.27, -0.76, -0.02), radius: 0.145, material: tornClothes)
+
+            let boot = SCNBox(width: 0.30, height: 0.18, length: 0.43, chamferRadius: 0.055)
+            boot.firstMaterial = darkClothes
+            let bootNode = SCNNode(geometry: boot)
+            bootNode.position = SCNVector3(side * 0.27, -0.82, -0.12)
+            zombie.addChildNode(bootNode)
+        }
+
+        // Rasgos sencillos y oscuros; sin ojos luminosos exagerados.
+        let eyeMaterial = zombieMaterial(UIColor(red: 0.12, green: 0.025, blue: 0.018, alpha: 1))
+        for x: Float in [-0.105, 0.105] {
+            let eye = SCNSphere(radius: 0.035)
+            eye.firstMaterial = eyeMaterial
+            let eyeNode = SCNNode(geometry: eye)
+            eyeNode.position = SCNVector3(x, 2.02, -0.285)
+            zombie.addChildNode(eyeNode)
         }
 
         let isKino = map.id == "kino-der-toten"
         let x = Float.random(in: isKino ? -8...8 : -28...28)
         let z = Float.random(in: isKino ? -13 ... -7 : -36 ... 19)
-        zombie.position = SCNVector3(x, 0, z)
+        zombie.position = SCNVector3(x, 0.82, z)
         scene.rootNode.addChildNode(zombie)
         zombies.append(zombie)
     }
@@ -301,7 +378,9 @@ struct Playable3DMapView: View {
     private func zombieMaterial(_ color: UIColor) -> SCNMaterial {
         let material = SCNMaterial()
         material.diffuse.contents = color
-        material.lightingModel = .lambert
+        material.lightingModel = .physicallyBased
+        material.roughness.contents = 0.92
+        material.metalness.contents = 0.0
         return material
     }
 
