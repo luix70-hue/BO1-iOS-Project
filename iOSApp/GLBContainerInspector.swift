@@ -1,18 +1,22 @@
 import Foundation
 
 /// Read-only structural inspector for glTF Binary (GLB) 2.0 containers.
-/// It validates the container and reads the JSON chunk only; it does not decode meshes or textures.
+/// It validates container boundaries and JSON references; it does not render meshes.
 enum GLBContainerInspector {
     struct Report {
         let fileSize: UInt64
         let nodeCount: Int
         let meshCount: Int
+        let primitiveCount: Int
+        let accessorCount: Int
+        let bufferViewCount: Int
         let materialCount: Int
         let imageCount: Int
+        let textureCount: Int
         let hasBinaryChunk: Bool
 
         var summary: String {
-            "GLB 2.0 válido · \(nodeCount) nodos · \(meshCount) mallas · \(materialCount) materiales · \(imageCount) imágenes"
+            "GLB 2.0 válido · \(nodeCount) nodos · \(meshCount) mallas / \(primitiveCount) primitivas · \(materialCount) materiales · \(textureCount) texturas"
         }
     }
 
@@ -26,6 +30,7 @@ enum GLBContainerInspector {
         case jsonTooLarge
         case invalidJSON
         case unsupportedAssetVersion
+        case invalidReferences(String)
 
         var errorDescription: String? {
             switch self {
@@ -38,6 +43,7 @@ enum GLBContainerInspector {
             case .jsonTooLarge: return "El bloque JSON supera el límite de inspección."
             case .invalidJSON: return "El bloque JSON no se pudo interpretar."
             case .unsupportedAssetVersion: return "El documento no declara glTF 2.0."
+            case .invalidReferences(let detail): return "Referencias GLB inválidas: \(detail)"
             }
         }
     }
@@ -70,7 +76,7 @@ enum GLBContainerInspector {
 
         var offset: UInt64 = 12
         var jsonData: Data?
-        var hasBinaryChunk = false
+        var binaryChunkLength: UInt64?
         var chunkCount = 0
 
         while offset < declaredLength {
@@ -93,10 +99,12 @@ enum GLBContainerInspector {
                 guard chunkLength <= UInt64(maximumJSONSize) else {
                     throw InspectionError.jsonTooLarge
                 }
+                guard jsonData == nil else { throw InspectionError.malformedChunk }
                 try handle.seek(toOffset: payloadOffset)
                 jsonData = try readExactly(Int(chunkLength), from: handle)
             } else if chunkType == binaryChunkType {
-                hasBinaryChunk = true
+                guard binaryChunkLength == nil else { throw InspectionError.malformedChunk }
+                binaryChunkLength = chunkLength
             }
 
             offset = payloadOffset + chunkLength
@@ -113,14 +121,113 @@ enum GLBContainerInspector {
             throw InspectionError.unsupportedAssetVersion
         }
 
+        let nodes = document["nodes"] as? [[String: Any]] ?? []
+        let meshes = document["meshes"] as? [[String: Any]] ?? []
+        let accessors = document["accessors"] as? [[String: Any]] ?? []
+        let bufferViews = document["bufferViews"] as? [[String: Any]] ?? []
+        let buffers = document["buffers"] as? [[String: Any]] ?? []
+        let materials = document["materials"] as? [[String: Any]] ?? []
+        let images = document["images"] as? [[String: Any]] ?? []
+        let textures = document["textures"] as? [[String: Any]] ?? []
+
+        try validateReferences(
+            nodes: nodes,
+            meshes: meshes,
+            accessors: accessors,
+            bufferViews: bufferViews,
+            buffers: buffers,
+            materialCount: materials.count,
+            binaryChunkLength: binaryChunkLength
+        )
+
+        let primitiveCount = meshes.reduce(0) { total, mesh in
+            total + ((mesh["primitives"] as? [Any])?.count ?? 0)
+        }
+
         return Report(
             fileSize: actualSize,
-            nodeCount: (document["nodes"] as? [Any])?.count ?? 0,
-            meshCount: (document["meshes"] as? [Any])?.count ?? 0,
-            materialCount: (document["materials"] as? [Any])?.count ?? 0,
-            imageCount: (document["images"] as? [Any])?.count ?? 0,
-            hasBinaryChunk: hasBinaryChunk
+            nodeCount: nodes.count,
+            meshCount: meshes.count,
+            primitiveCount: primitiveCount,
+            accessorCount: accessors.count,
+            bufferViewCount: bufferViews.count,
+            materialCount: materials.count,
+            imageCount: images.count,
+            textureCount: textures.count,
+            hasBinaryChunk: binaryChunkLength != nil
         )
+    }
+
+    private static func validateReferences(
+        nodes: [[String: Any]],
+        meshes: [[String: Any]],
+        accessors: [[String: Any]],
+        bufferViews: [[String: Any]],
+        buffers: [[String: Any]],
+        materialCount: Int,
+        binaryChunkLength: UInt64?
+    ) throws {
+        for (index, node) in nodes.enumerated() {
+            if let mesh = node["mesh"], !isValidIndex(mesh, count: meshes.count) {
+                throw InspectionError.invalidReferences("nodo \(index) apunta a una malla inexistente")
+            }
+        }
+
+        for (index, accessor) in accessors.enumerated() {
+            if let view = accessor["bufferView"], !isValidIndex(view, count: bufferViews.count) {
+                throw InspectionError.invalidReferences("accessor \(index) apunta a un bufferView inexistente")
+            }
+        }
+
+        for (index, view) in bufferViews.enumerated() {
+            guard isValidIndex(view["buffer"], count: buffers.count) else {
+                throw InspectionError.invalidReferences("bufferView \(index) apunta a un buffer inexistente")
+            }
+
+            let bufferIndex = (view["buffer"] as? NSNumber)?.intValue ?? -1
+            if bufferIndex == 0, buffers.first?["uri"] == nil, let binaryChunkLength {
+                let byteOffset = (view["byteOffset"] as? NSNumber)?.uint64Value ?? 0
+                let byteLength = (view["byteLength"] as? NSNumber)?.uint64Value ?? 0
+                guard byteOffset <= binaryChunkLength,
+                      byteLength <= binaryChunkLength - byteOffset else {
+                    throw InspectionError.invalidReferences("bufferView \(index) excede el bloque BIN")
+                }
+            }
+        }
+
+        for (meshIndex, mesh) in meshes.enumerated() {
+            let primitives = mesh["primitives"] as? [[String: Any]] ?? []
+            guard !primitives.isEmpty else {
+                throw InspectionError.invalidReferences("malla \(meshIndex) no contiene primitivas")
+            }
+
+            for (primitiveIndex, primitive) in primitives.enumerated() {
+                let attributes = primitive["attributes"] as? [String: Any] ?? [:]
+                guard let position = attributes["POSITION"],
+                      isValidIndex(position, count: accessors.count) else {
+                    throw InspectionError.invalidReferences("primitiva \(meshIndex):\(primitiveIndex) no tiene POSITION válido")
+                }
+
+                for accessor in attributes.values {
+                    guard isValidIndex(accessor, count: accessors.count) else {
+                        throw InspectionError.invalidReferences("atributo de malla apunta a un accessor inexistente")
+                    }
+                }
+
+                if let indices = primitive["indices"], !isValidIndex(indices, count: accessors.count) {
+                    throw InspectionError.invalidReferences("índices de primitiva apuntan a un accessor inexistente")
+                }
+                if let material = primitive["material"], !isValidIndex(material, count: materialCount) {
+                    throw InspectionError.invalidReferences("primitiva apunta a un material inexistente")
+                }
+            }
+        }
+    }
+
+    private static func isValidIndex(_ value: Any, count: Int) -> Bool {
+        guard let number = value as? NSNumber else { return false }
+        let index = number.intValue
+        return index >= 0 && index < count
     }
 
     private static func readExactly(_ count: Int, from handle: FileHandle) throws -> Data {
