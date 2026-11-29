@@ -1,0 +1,228 @@
+import SceneKit
+import UIKit
+
+/// Expands the Kino theater prototype into a connected, multi-room level layout.
+/// This is original procedural geometry, not an extraction of the copyrighted BO1 map.
+enum KinoDerTotenExpansion {
+    private struct Room {
+        let name: String
+        let center: SCNVector3
+        let width: Float
+        let depth: Float
+        let doors: Set<String>
+        let wallColor: UIColor
+    }
+
+    static func add(to root: SCNNode) {
+        let plaster = UIColor(red: 0.22, green: 0.16, blue: 0.13, alpha: 1)
+        let trim = UIColor(red: 0.48, green: 0.31, blue: 0.17, alpha: 1)
+        let floor = UIColor(red: 0.16, green: 0.13, blue: 0.11, alpha: 1)
+
+        // Main route from the rear of the theater into the lobby.
+        box(root, "kinoConnectorFloor", SCNVector3(0, -0.22, 23),
+            SCNVector3(6.5, 0.35, 16), floor)
+        box(root, "kinoConnectorLeft", SCNVector3(-3.35, 3.8, 23),
+            SCNVector3(0.35, 7.6, 16), plaster)
+        box(root, "kinoConnectorRight", SCNVector3(3.35, 3.8, 23),
+            SCNVector3(0.35, 7.6, 16), plaster)
+        box(root, "kinoConnectorCeiling", SCNVector3(0, 7.7, 23),
+            SCNVector3(6.7, 0.35, 16), UIColor(white: 0.07, alpha: 1))
+
+        let rooms = [
+            Room(name: "VESTÍBULO", center: SCNVector3(0, 0, 39),
+                 width: 22, depth: 18, doors: ["south", "west", "east", "north"], wallColor: plaster),
+            Room(name: "SALA DE PROYECCIÓN", center: SCNVector3(-28, 0, 39),
+                 width: 22, depth: 18, doors: ["east", "north"], wallColor: plaster),
+            Room(name: "CALLEJÓN", center: SCNVector3(28, 0, 39),
+                 width: 22, depth: 18, doors: ["west", "north"], wallColor: plaster),
+            Room(name: "BALCÓN SUPERIOR", center: SCNVector3(0, 0, 68),
+                 width: 22, depth: 18, doors: ["south", "west", "east"], wallColor: plaster),
+            Room(name: "CUARTO LATERAL OESTE", center: SCNVector3(-28, 0, 10),
+                 width: 22, depth: 18, doors: ["south", "east"], wallColor: plaster),
+            Room(name: "CUARTO LATERAL ESTE", center: SCNVector3(28, 0, 10),
+                 width: 22, depth: 18, doors: ["south", "west"], wallColor: plaster)
+        ]
+
+        for room in rooms {
+            addRoom(root, room, floor: floor, trim: trim)
+        }
+
+        // Walkable connectors between adjacent rooms.
+        corridor(root, name: "westLobbyLink", from: SCNVector3(-11, 0, 39),
+                 to: SCNVector3(-17, 0, 39), width: 5.0, floor: floor, wall: plaster)
+        corridor(root, name: "eastLobbyLink", from: SCNVector3(11, 0, 39),
+                 to: SCNVector3(17, 0, 39), width: 5.0, floor: floor, wall: plaster)
+        corridor(root, name: "northLobbyLink", from: SCNVector3(0, 0, 48),
+                 to: SCNVector3(0, 0, 59), width: 5.0, floor: floor, wall: plaster)
+        corridor(root, name: "westUpperLink", from: SCNVector3(-11, 0, 68),
+                 to: SCNVector3(-17, 0, 68), width: 5.0, floor: floor, wall: plaster)
+        corridor(root, name: "eastUpperLink", from: SCNVector3(11, 0, 68),
+                 to: SCNVector3(17, 0, 68), width: 5.0, floor: floor, wall: plaster)
+        corridor(root, name: "westLowerLink", from: SCNVector3(-28, 0, 19),
+                 to: SCNVector3(-28, 0, 30), width: 5.0, floor: floor, wall: plaster)
+        corridor(root, name: "eastLowerLink", from: SCNVector3(28, 0, 19),
+                 to: SCNVector3(28, 0, 30), width: 5.0, floor: floor, wall: plaster)
+
+        // Landmark props help the new areas read as distinct spaces.
+        addLobbyDesk(root, at: SCNVector3(0, 0, 40), wood: trim)
+        addProjectorEquipment(root, at: SCNVector3(-31, 0, 42), metal: trim)
+        addAlleyProps(root, at: SCNVector3(28, 0, 39), wood: trim)
+        addUpperBalconyDetails(root, at: SCNVector3(0, 0, 68), trim: trim)
+    }
+
+    private static func addRoom(_ root: SCNNode, _ room: Room, floor: UIColor, trim: UIColor) {
+        let x = room.center.x
+        let z = room.center.z
+        let y: Float = 3.9
+        let h: Float = 7.8
+        let t: Float = 0.45
+        box(root, "kino_\(room.name)_floor", SCNVector3(x, -0.22, z),
+            SCNVector3(room.width, 0.4, room.depth), floor)
+        wall(root, name: "kino_\(room.name)_north", center: SCNVector3(x, y, z - room.depth/2),
+             length: room.width, height: h, thickness: t, opening: room.doors.contains("north"), horizontal: true, color: room.wallColor)
+        wall(root, name: "kino_\(room.name)_south", center: SCNVector3(x, y, z + room.depth/2),
+             length: room.width, height: h, thickness: t, opening: room.doors.contains("south"), horizontal: true, color: room.wallColor)
+        wall(root, name: "kino_\(room.name)_west", center: SCNVector3(x - room.width/2, y, z),
+             length: room.depth, height: h, thickness: t, opening: room.doors.contains("west"), horizontal: false, color: room.wallColor)
+        wall(root, name: "kino_\(room.name)_east", center: SCNVector3(x + room.width/2, y, z),
+             length: room.depth, height: h, thickness: t, opening: room.doors.contains("east"), horizontal: false, color: room.wallColor)
+
+        for side: Float in [-1, 1] {
+            box(root, "kino_\(room.name)_trim_\(side)",
+                SCNVector3(x + side * (room.width/2 - 0.5), 6.95, z),
+                SCNVector3(0.18, 0.22, room.depth - 1), trim)
+        }
+        label(root, room.name, at: SCNVector3(x, 5.5, z - room.depth/2 + 0.65), color: trim)
+    }
+
+    private static func wall(_ root: SCNNode, name: String, center: SCNVector3,
+                             length: Float, height: Float, thickness: Float,
+                             opening: Bool, horizontal: Bool, color: UIColor) {
+        let full = length
+        let door: Float = 4.8
+        let segment = (full - door) / 2
+        if opening {
+            for side: Float in [-1, 1] {
+                let offset = side * (door/2 + segment/2)
+                let pos = horizontal
+                    ? SCNVector3(center.x + offset, center.y, center.z)
+                    : SCNVector3(center.x, center.y, center.z + offset)
+                let size = horizontal
+                    ? SCNVector3(segment, height, thickness)
+                    : SCNVector3(thickness, height, segment)
+                box(root, name + "_part_\(side)", pos, size, color)
+            }
+            let lintelSize = horizontal ? SCNVector3(door, 0.55, thickness) : SCNVector3(thickness, 0.55, door)
+            box(root, name + "_lintel", SCNVector3(center.x, center.y + height/2 - 0.28, center.z), lintelSize, color)
+            for side: Float in [-1, 1] {
+                let jambSize = horizontal ? SCNVector3(0.28, 4.8, thickness + 0.08) : SCNVector3(thickness + 0.08, 4.8, 0.28)
+                let jambPos = horizontal
+                    ? SCNVector3(center.x + side * door/2, 2.4, center.z)
+                    : SCNVector3(center.x, 2.4, center.z + side * door/2)
+                box(root, name + "_jamb_\(side)", jambPos, jambSize, UIColor(red: 0.52, green: 0.34, blue: 0.18, alpha: 1))
+            }
+        } else {
+            let size = horizontal ? SCNVector3(full, height, thickness) : SCNVector3(thickness, height, full)
+            box(root, name, center, size, color)
+        }
+    }
+
+    private static func corridor(_ root: SCNNode, name: String, from: SCNVector3, to: SCNVector3,
+                                 width: Float, floor: UIColor, wall: UIColor) {
+        let dx = abs(to.x - from.x)
+        let dz = abs(to.z - from.z)
+        let length = max(dx, dz)
+        let mid = SCNVector3((from.x + to.x)/2, 0, (from.z + to.z)/2)
+        box(root, name + "_floor", SCNVector3(mid.x, -0.22, mid.z),
+            SCNVector3(dx > dz ? length : width, 0.4, dz > dx ? length : width), floor)
+        if dx > dz {
+            for side: Float in [-1, 1] {
+                box(root, name + "_wall_\(side)", SCNVector3(mid.x, 3.8, mid.z + side * width/2),
+                    SCNVector3(length, 7.6, 0.35), wall)
+            }
+        } else {
+            for side: Float in [-1, 1] {
+                box(root, name + "_wall_\(side)", SCNVector3(mid.x + side * width/2, 3.8, mid.z),
+                    SCNVector3(0.35, 7.6, length), wall)
+            }
+        }
+    }
+
+    private static func addLobbyDesk(_ root: SCNNode, at p: SCNVector3, wood: UIColor) {
+        box(root, "kinoLobbyCounter", SCNVector3(p.x, 0.75, p.z - 3),
+            SCNVector3(7, 1.5, 1.2), wood)
+        box(root, "kinoLobbyCounterTop", SCNVector3(p.x, 1.55, p.z - 3),
+            SCNVector3(7.3, 0.16, 1.4), UIColor(red: 0.12, green: 0.08, blue: 0.06, alpha: 1))
+        for i in 0..<4 {
+            box(root, "kinoLobbyPillar_\(i)", SCNVector3(p.x - 8 + Float(i) * 5.3, 3.5, p.z + 6),
+                SCNVector3(0.65, 7, 0.65), wood)
+        }
+    }
+
+    private static func addProjectorEquipment(_ root: SCNNode, at p: SCNVector3, metal: UIColor) {
+        box(root, "kinoProjectorCabinet", SCNVector3(p.x, 1.2, p.z),
+            SCNVector3(2.4, 2.4, 2.0), UIColor(white: 0.09, alpha: 1))
+        let lens = SCNNode(geometry: SCNCylinder(radius: 0.34, height: 0.55))
+        lens.name = "kinoProjectorLens"
+        lens.position = SCNVector3(p.x, 1.8, p.z - 1.15)
+        lens.eulerAngles.x = Float.pi/2
+        lens.geometry?.firstMaterial = material(metal, emissive: true)
+        root.addChildNode(lens)
+        box(root, "kinoProjectorBeamMarker", SCNVector3(p.x, 3.4, p.z - 5),
+            SCNVector3(0.08, 0.08, 9), UIColor(red: 0.8, green: 0.65, blue: 0.35, alpha: 0.25))
+    }
+
+    private static func addAlleyProps(_ root: SCNNode, at p: SCNVector3, wood: UIColor) {
+        for i in 0..<5 {
+            let x = p.x - 8 + Float(i) * 3.8
+            box(root, "kinoAlleyCrate_\(i)", SCNVector3(x, 0.75, p.z + 4),
+                SCNVector3(2.2, 1.5, 1.8), wood)
+        }
+        for i in 0..<4 {
+            box(root, "kinoAlleyPipe_\(i)", SCNVector3(p.x - 7 + Float(i) * 4.5, 3.2, p.z - 5),
+                SCNVector3(0.18, 5.8, 0.18), UIColor(white: 0.12, alpha: 1))
+        }
+    }
+
+    private static func addUpperBalconyDetails(_ root: SCNNode, at p: SCNVector3, trim: UIColor) {
+        for i in 0..<9 {
+            let x = p.x - 8 + Float(i) * 2
+            box(root, "kinoUpperBaluster_\(i)", SCNVector3(x, 1.4, p.z + 6),
+                SCNVector3(0.12, 2.8, 0.12), trim)
+        }
+        box(root, "kinoUpperRail", SCNVector3(p.x, 2.8, p.z + 6),
+            SCNVector3(18, 0.2, 0.25), trim)
+    }
+
+    private static func label(_ root: SCNNode, _ text: String, at position: SCNVector3, color: UIColor) {
+        let geometry = SCNText(string: text, extrusionDepth: 0.02)
+        geometry.font = UIFont.systemFont(ofSize: 0.65, weight: .heavy)
+        geometry.flatness = 0.2
+        geometry.firstMaterial = material(color, emissive: true)
+        let node = SCNNode(geometry: geometry)
+        node.name = "kinoAreaLabel_\(text)"
+        node.position = position
+        node.scale = SCNVector3(0.8, 0.8, 0.8)
+        root.addChildNode(node)
+    }
+
+    private static func box(_ root: SCNNode, _ name: String, _ position: SCNVector3,
+                            _ size: SCNVector3, _ color: UIColor) {
+        let geometry = SCNBox(width: CGFloat(size.x), height: CGFloat(size.y),
+                              length: CGFloat(size.z), chamferRadius: 0.04)
+        geometry.firstMaterial = material(color)
+        let node = SCNNode(geometry: geometry)
+        node.name = name
+        node.position = position
+        root.addChildNode(node)
+    }
+
+    private static func material(_ color: UIColor, emissive: Bool = false) -> SCNMaterial {
+        let value = SCNMaterial()
+        value.diffuse.contents = color
+        value.emission.contents = emissive ? color : UIColor.black
+        value.lightingModel = .physicallyBased
+        value.roughness.contents = 0.78
+        return value
+    }
+}
