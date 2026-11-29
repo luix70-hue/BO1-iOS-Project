@@ -21,9 +21,6 @@ targets:
       - path: iOSApp/Resources/KinoTextures
         type: folder
         buildPhase: resources
-      - path: iOSApp/Resources/MoonTextures
-        type: folder
-        buildPhase: resources
       - path: iOSApp/Resources/UserAssets/Zombies/Textures/Albedo
         type: folder
         buildPhase: resources
