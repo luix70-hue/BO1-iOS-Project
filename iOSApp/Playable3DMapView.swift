@@ -20,6 +20,8 @@ struct Playable3DMapView: View {
     @State private var gameOver = false
     @State private var status = "SOBREVIVE"
     @State private var currentFPS = 0
+    @State private var movementInput = CGVector.zero
+    @State private var cameraYaw: Float = 0
 
     init(map: ZombiesMapDefinition) {
         self.map = map
@@ -100,34 +102,52 @@ struct Playable3DMapView: View {
                     .clipShape(Capsule())
                     .padding(.bottom, 10)
 
-                HStack(alignment: .bottom) {
-                    VStack(spacing: 5) {
-                        moveButton("arrow.up", dx: 0, dz: -1)
-                        HStack(spacing: 5) {
-                            moveButton("arrow.left", dx: -1, dz: 0)
-                            moveButton("arrow.down", dx: 0, dz: 1)
-                            moveButton("arrow.right", dx: 1, dz: 0)
-                        }
-                    }
+                HStack(alignment: .bottom, spacing: 18) {
+                    joystick
+                        .frame(width: 142, height: 142)
 
-                    Spacer()
+                    Spacer(minLength: 8)
 
-                    Button(action: shoot) {
-                        VStack(spacing: 5) {
-                            Image(systemName: "scope")
-                                .font(.system(size: 28, weight: .black))
-                            Text("DISPARAR")
-                                .font(.system(size: 9, weight: .black, design: .monospaced))
+                    VStack(alignment: .trailing, spacing: 12) {
+                        // Drag this open area to turn the camera; no directional arrows.
+                        Color.clear
+                            .contentShape(Rectangle())
+                            .frame(width: 190, height: 100)
+                            .gesture(
+                                DragGesture(minimumDistance: 0)
+                                    .onChanged { value in
+                                        guard !gameOver else { return }
+                                        cameraYaw -= Float(value.translation.width) * 0.003
+                                        if let camera = playerCamera() {
+                                            camera.eulerAngles.y = cameraYaw
+                                        }
+                                    }
+                            )
+
+                        HStack(spacing: 9) {
+                            actionButton("scope", title: "APUNTAR", width: 66) { status = "APUNTANDO" }
+                            actionButton("arrow.down", title: "AGACHAR", width: 66) { status = "AGACHADO" }
+                            actionButton("arrow.up", title: "SALTAR", width: 66) { status = "SALTO" }
+                            actionButton("arrow.clockwise", title: "RECARGAR", width: 66) { status = "RECARGANDO" }
                         }
-                        .foregroundStyle(.black)
-                        .frame(width: 94, height: 88)
-                        .background(.orange)
-                        .clipShape(RoundedRectangle(cornerRadius: 18))
+
+                        Button(action: shoot) {
+                            VStack(spacing: 4) {
+                                Image(systemName: "scope")
+                                    .font(.system(size: 25, weight: .black))
+                                Text("DISPARAR")
+                                    .font(.system(size: 9, weight: .black, design: .monospaced))
+                            }
+                            .foregroundStyle(.black)
+                            .frame(width: 92, height: 68)
+                            .background(.orange)
+                            .clipShape(RoundedRectangle(cornerRadius: 16))
+                        }
+                        .disabled(gameOver)
                     }
-                    .disabled(gameOver)
                 }
                 .padding(.horizontal, 18)
-                .padding(.bottom, 24)
+                .padding(.bottom, 18)
             }
 
             if gameOver {
@@ -163,17 +183,45 @@ struct Playable3DMapView: View {
         }
     }
 
-    private func moveButton(_ symbol: String, dx: Float, dz: Float) -> some View {
-        Button {
-            movePlayer(dx: dx, dz: dz)
-        } label: {
-            Image(systemName: symbol)
-                .font(.system(size: 15, weight: .black))
-                .foregroundStyle(.white)
-                .frame(width: 43, height: 43)
-                .background(.black.opacity(0.76))
-                .clipShape(RoundedRectangle(cornerRadius: 11))
-                .overlay(RoundedRectangle(cornerRadius: 11).stroke(.white.opacity(0.25), lineWidth: 1))
+    private var joystick: some View {
+        GeometryReader { geometry in
+            let center = CGPoint(x: geometry.size.width / 2, y: geometry.size.height / 2)
+            ZStack {
+                Circle().fill(.black.opacity(0.42))
+                    .overlay(Circle().stroke(.white.opacity(0.35), lineWidth: 2))
+                Circle().fill(.white.opacity(0.12))
+                    .frame(width: 46, height: 46)
+                    .overlay(Circle().stroke(.white.opacity(0.55), lineWidth: 1.5))
+                    .position(
+                        x: center.x + movementInput.dx * 38,
+                        y: center.y + movementInput.dy * 38
+                    )
+            }
+            .contentShape(Circle())
+            .gesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { value in
+                        let dx = (value.location.x - center.x) / 48
+                        let dy = (value.location.y - center.y) / 48
+                        let magnitude = max(1, sqrt(dx * dx + dy * dy))
+                        movementInput = CGVector(dx: dx / magnitude, dy: dy / magnitude)
+                    }
+                    .onEnded { _ in movementInput = .zero }
+            )
+        }
+    }
+
+    private func actionButton(_ symbol: String, title: String, width: CGFloat, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VStack(spacing: 4) {
+                Image(systemName: symbol).font(.system(size: 15, weight: .bold))
+                Text(title).font(.system(size: 7, weight: .black, design: .monospaced))
+            }
+            .foregroundStyle(.white)
+            .frame(width: width, height: 48)
+            .background(.black.opacity(0.76))
+            .clipShape(RoundedRectangle(cornerRadius: 10))
+            .overlay(RoundedRectangle(cornerRadius: 10).stroke(.white.opacity(0.25), lineWidth: 1))
         }
         .disabled(gameOver)
     }
@@ -284,6 +332,17 @@ struct Playable3DMapView: View {
 
     private func updateGame(delta: TimeInterval) {
         guard !gameOver, let camera = playerCamera() else { return }
+        if abs(movementInput.dx) > 0.04 || abs(movementInput.dy) > 0.04 {
+            let speed: Float = 3.2 * Float(delta)
+            let forwardX = -sin(cameraYaw)
+            let forwardZ = -cos(cameraYaw)
+            let rightX = cos(cameraYaw)
+            let rightZ = -sin(cameraYaw)
+            let nextX = camera.position.x + (rightX * Float(movementInput.dx) + forwardX * Float(movementInput.dy)) * speed
+            let nextZ = camera.position.z + (rightZ * Float(movementInput.dx) + forwardZ * Float(movementInput.dy)) * speed
+            camera.position.x = nextX
+            camera.position.z = nextZ
+        }
         spawnClock += delta
         damageClock += delta
         if spawnClock >= max(1.5, 4.5 - Double(round) * 0.12) {
