@@ -1,9 +1,12 @@
 import SwiftUI
 import UIKit
+import UniformTypeIdentifiers
 import BO1Core
 
 struct MapMenuView: View {
     @State private var selectedMap: ZombiesMapDefinition?
+    @StateObject private var externalFolder = ExternalContentFolderStore()
+    @State private var isImportingFolder = false
 
     private let columns = [
         GridItem(.flexible(), spacing: 12),
@@ -27,6 +30,34 @@ struct MapMenuView: View {
                             .foregroundStyle(Color.orange)
                     }
                     .padding(.top, 28)
+
+                    VStack(alignment: .leading, spacing: 8) {
+                        Button {
+                            isImportingFolder = true
+                        } label: {
+                            Label("SELECCIONAR CARPETA DE CONTENIDO", systemImage: "folder.badge.plus")
+                                .font(.system(size: 11, weight: .heavy, design: .monospaced))
+                                .foregroundStyle(.black)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 13)
+                                .background(Color.orange)
+                                .clipShape(RoundedRectangle(cornerRadius: 8))
+                        }
+
+                        Text(externalFolder.folderName.map { "CARPETA: \($0)" } ?? "CARPETA EXTERNA: NO SELECCIONADA")
+                            .font(.system(size: 10, weight: .bold, design: .monospaced))
+                            .foregroundStyle(.white.opacity(0.8))
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+
+                        Text(externalFolder.statusMessage)
+                            .font(.system(size: 10))
+                            .foregroundStyle(.white.opacity(0.5))
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .padding(12)
+                    .background(Color.white.opacity(0.055))
+                    .clipShape(RoundedRectangle(cornerRadius: 10))
 
                     Text("SELECCIONA UN MAPA")
                         .font(.system(size: 12, weight: .bold, design: .monospaced))
@@ -77,6 +108,20 @@ struct MapMenuView: View {
             }
         }
         .preferredColorScheme(.dark)
+        .fileImporter(
+            isPresented: $isImportingFolder,
+            allowedContentTypes: [.folder],
+            allowsMultipleSelection: false
+        ) { result in
+            switch result {
+            case .success(let urls):
+                if let url = urls.first {
+                    externalFolder.selectFolder(url)
+                }
+            case .failure(let error):
+                externalFolder.handlePickerError(error)
+            }
+        }
         .fullScreenCover(item: $selectedMap) { map in
             Playable3DMapView(map: map)
         }
