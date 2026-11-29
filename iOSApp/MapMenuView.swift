@@ -7,6 +7,7 @@ struct MapMenuView: View {
     @State private var selectedMap: ZombiesMapDefinition?
     @StateObject private var externalFolder = ExternalContentFolderStore()
     @State private var isImportingFolder = false
+    @State private var bundledBottleStatus = "MODELO 3D: COMPROBANDO RECURSO..."
 
     private let columns = [
         GridItem(.flexible(), spacing: 12),
@@ -53,6 +54,11 @@ struct MapMenuView: View {
                         Text(externalFolder.statusMessage)
                             .font(.system(size: 10))
                             .foregroundStyle(.white.opacity(0.5))
+                            .fixedSize(horizontal: false, vertical: true)
+
+                        Text(bundledBottleStatus)
+                            .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                            .foregroundStyle(Color.orange.opacity(0.9))
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     .padding(12)
@@ -108,6 +114,7 @@ struct MapMenuView: View {
             }
         }
         .preferredColorScheme(.dark)
+        .onAppear(perform: inspectBundledBottle)
         .fileImporter(
             isPresented: $isImportingFolder,
             allowedContentTypes: [.folder],
@@ -124,6 +131,30 @@ struct MapMenuView: View {
         }
         .fullScreenCover(item: $selectedMap) { map in
             Playable3DMapView(map: map)
+        }
+    }
+
+    private func inspectBundledBottle() {
+        let url = Bundle.main.url(
+            forResource: "cod_zombies_perks",
+            withExtension: "glb",
+            subdirectory: "Bottles"
+        ) ?? Bundle.main.url(
+            forResource: "cod_zombies_perks",
+            withExtension: "glb",
+            subdirectory: "UserAssets/PerkMachines/Bottles"
+        )
+
+        guard let url else {
+            bundledBottleStatus = "MODELO 3D: NO SE ENCONTRÓ DENTRO DE LA APP"
+            return
+        }
+
+        do {
+            let report = try GLBContainerInspector.inspect(url: url)
+            bundledBottleStatus = "MODELO 3D INCLUIDO · " + report.summary
+        } catch {
+            bundledBottleStatus = "MODELO 3D DETECTADO, PERO CON ERROR: " + error.localizedDescription
         }
     }
 
