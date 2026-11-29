@@ -6,6 +6,8 @@ import UIKit
 /// Supports triangle primitives with float POSITION/NORMAL/TEXCOORD_0 and
 /// unsigned integer indices. Unsupported accessor layouts are skipped safely.
 enum PerkBottleGLBLoader {
+    private static var cachedBottleScene: SCNScene?
+
     enum LoaderError: LocalizedError {
         case invalidContainer
         case missingJSON
@@ -110,42 +112,81 @@ enum PerkBottleGLBLoader {
     }
 
 
-    /// Adds the bundled community bottle pack as a visible, normalized scene prop.
-    /// This is a visual preview only; it does not create perk machines or gameplay effects.
+    /// Loads the matching bottle from the GLB bundled inside the native app.
+    /// The source model stays in the app bundle; no folder picker or .ff selection is required.
     @discardableResult
-    static func installBundledBottleDisplay(in root: SCNNode) -> Bool {
+    static func installBottle(in root: SCNNode, perkName: String, at position: SCNVector3) -> Bool {
         let url = Bundle.main.url(forResource: "cod_zombies_perks",
                                   withExtension: "glb",
                                   subdirectory: "Bottles")
             ?? Bundle.main.url(forResource: "cod_zombies_perks",
                                withExtension: "glb",
                                subdirectory: "UserAssets/PerkMachines/Bottles")
-        guard let url, let bottleScene = try? loadScene(url: url) else { return false }
+        guard let url else { return false }
 
-        let display = SCNNode()
-        display.name = "communityPerkBottlePack"
-        for child in bottleScene.rootNode.childNodes {
-            display.addChildNode(child.clone())
+        do {
+            let scene: SCNScene
+            if let cachedBottleScene {
+                scene = cachedBottleScene
+            } else {
+                scene = try loadScene(url: url)
+                cachedBottleScene = scene
+            }
+
+            let key = perkName.lowercased().filter { $0.isLetter || $0.isNumber }
+            let aliases: [String]
+            switch key {
+            case "juggernog": aliases = ["juggernog", "jugger"]
+            case "speedcola": aliases = ["speedcola", "speed"]
+            case "quickrevive": aliases = ["quickrevive", "quick"]
+            case "doubletap": aliases = ["doubletap", "double"]
+            default: aliases = [key]
+            }
+
+            guard let source = findBottleNode(in: scene.rootNode, aliases: aliases) else {
+                return false
+            }
+
+            let model = source.clone()
+            let (boundsMin, boundsMax) = model.boundingBox
+            let modelHeight = boundsMax.y - boundsMin.y
+            guard modelHeight.isFinite, modelHeight > 0.0001 else { return false }
+
+            let center = SCNVector3(
+                (boundsMin.x + boundsMax.x) * 0.5,
+                (boundsMin.y + boundsMax.y) * 0.5,
+                (boundsMin.z + boundsMax.z) * 0.5
+            )
+            let fitted = SCNNode()
+            fitted.name = "bundledPerkBottle_\\(key)"
+            fitted.pivot = SCNMatrix4MakeTranslation(center.x, center.y, center.z)
+            fitted.scale = SCNVector3(0.46 / modelHeight, 0.46 / modelHeight, 0.46 / modelHeight)
+            fitted.position = position
+            fitted.addChildNode(model)
+            root.addChildNode(fitted)
+            return true
+        } catch {
+            return false
         }
+    }
 
-        // Use a conservative fixed scale: SceneKit node bounding-box helpers
-        // are not consistently exposed across the iOS SDK versions used by CI.
-        display.scale = SCNVector3(0.25, 0.25, 0.25)
-        display.position = SCNVector3(0, 0.12, 0)
+    private static func findBottleNode(in node: SCNNode, aliases: [String]) -> SCNNode? {
+        let normalizedName = (node.name ?? "").lowercased().filter { $0.isLetter || $0.isNumber }
+        if aliases.contains(where: { !normalizedName.isEmpty && normalizedName.contains($0) }),
+           containsRenderableGeometry(node) {
+            return node
+        }
+        for child in node.childNodes {
+            if let match = findBottleNode(in: child, aliases: aliases) {
+                return match
+            }
+        }
+        return nil
+    }
 
-        let stand = SCNNode(geometry: SCNBox(width: 2.0, height: 0.12, length: 1.5, chamferRadius: 0.04))
-        stand.name = "communityBottleDisplayStand"
-        stand.position = SCNVector3(0, 0.06, 0)
-        stand.geometry?.firstMaterial?.diffuse.contents = UIColor(white: 0.12, alpha: 1)
-        stand.geometry?.firstMaterial?.roughness.contents = 0.82
-        let assembly = SCNNode()
-        assembly.name = "communityBottleDisplay"
-        assembly.position = SCNVector3(7.8, 0, 3.5)
-        assembly.addChildNode(stand)
-        display.position.y += 0.12
-        assembly.addChildNode(display)
-        root.addChildNode(assembly)
-        return true
+    private static func containsRenderableGeometry(_ node: SCNNode) -> Bool {
+        if node.geometry != nil { return true }
+        return node.childNodes.contains(where: containsRenderableGeometry)
     }
 
     private static func loadBuffers(_ definitions: [[String: Any]],
