@@ -2,7 +2,7 @@ import Foundation
 import Combine
 
 /// Remembers a user-selected external content folder on iOS.
-/// This only inventories files; it does not decode proprietary game formats.
+/// Inventories files and structurally inspects GLB 2.0 headers/JSON; it does not render assets.
 @MainActor
 final class ExternalContentFolderStore: ObservableObject {
     @Published private(set) var folderName: String?
@@ -109,6 +109,9 @@ final class ExternalContentFolderStore: ObservableObject {
         var zoneFiles = 0
         var ipakFiles = 0
         var imageFiles = 0
+        var glbFiles = 0
+        var validGLBFiles = 0
+        var invalidGLBFiles = 0
 
         for case let fileURL as URL in enumerator {
             if totalFiles >= 5_000 {
@@ -128,12 +131,20 @@ final class ExternalContentFolderStore: ObservableObject {
                 ipakFiles += 1
             case "png", "jpg", "jpeg", "dds", "tga", "iwi":
                 imageFiles += 1
+            case "glb":
+                glbFiles += 1
+                do {
+                    _ = try GLBContainerInspector.inspect(url: fileURL)
+                    validGLBFiles += 1
+                } catch {
+                    invalidGLBFiles += 1
+                }
             default:
                 break
             }
         }
 
         let cappedNote = totalFiles == 5_000 ? " · muestra limitada a 5,000 archivos" : ""
-        statusMessage = "Inventario: \(totalFiles) archivos · \(zoneFiles) .ff · \(ipakFiles) .ipak · \(imageFiles) imágenes\(cappedNote). Solo es un inventario; todavía no decodifica esos formatos."
+        statusMessage = "Inventario: \(totalFiles) archivos · \(zoneFiles) .ff · \(ipakFiles) .ipak · \(imageFiles) imágenes · \(glbFiles) GLB (\(validGLBFiles) válidos, \(invalidGLBFiles) con error)\(cappedNote). El inspector solo valida el contenedor; todavía no dibuja modelos."
     }
 }
