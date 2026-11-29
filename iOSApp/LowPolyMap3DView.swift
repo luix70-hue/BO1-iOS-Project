@@ -69,54 +69,53 @@ enum LowPolyMapScene {
         scene.fogEndDistance = 68
         let root = scene.rootNode
 
-        // A broad 3x3 network of original rooms linked by corridors.
-        // This replaces the former 34x38 boxed arena with a multi-zone level.
-        addConnectedWorld(root, theme: theme)
+        // Moon gets its own lunar research-facility layout instead of the shared box-room grid.
+        if mapID == "moon" {
+            addMoonWorld(root)
+            applyMoonMaterials(root)
+        } else {
+            // Other maps retain their existing connected prototype layout.
+            addConnectedWorld(root, theme: theme)
 
-        // Map-specific silhouettes, kept deliberately inexpensive.
-        switch mapID {
-        case "moon":
-            for i in 0..<4 {
-                let x = Float(i - 2) * 5
-                addCylinder(root, "lunarDome_\(i)", SCNVector3(x, 1.7, -9), 2.0, 3.4, theme.accent)
+            // Map-specific silhouettes, kept deliberately inexpensive.
+            switch mapID {
+            case "ascension":
+                addCylinder(root, "rocketBase", SCNVector3(0, 2.8, -12), 2.2, 5.6, theme.accent)
+                addCone(root, "rocketTip", SCNVector3(0, 6.1, -12), 2.2, 3.0, theme.wall)
+                for x: Float in [-8, 8] { addBox(root, "launchTower_\\(x)", SCNVector3(x, 3, -12), SCNVector3(1.4, 6, 1.4), theme.wall) }
+            case "five":
+                addBox(root, "pentagonCore", SCNVector3(0, 2, -13), SCNVector3(12, 4, 3), theme.accent)
+                for x: Float in [-7, 7] { addCylinder(root, "column_\\(x)", SCNVector3(x, 2.5, -7), 0.8, 5, theme.wall) }
+            case "call-of-the-dead":
+                addBox(root, "shipHull", SCNVector3(0, 1.5, -12), SCNVector3(15, 3, 5), theme.wall)
+                for x: Float in [-5, 0, 5] { addCylinder(root, "mast_\\(x)", SCNVector3(x, 5, -12), 0.22, 7, theme.accent) }
+            case "shangri-la":
+                addBox(root, "temple", SCNVector3(0, 2, -13), SCNVector3(10, 4, 5), theme.accent)
+                for x: Float in [-6, 6] { addBox(root, "templePillar_\\(x)", SCNVector3(x, 2, -8), SCNVector3(1.1, 4, 1.1), theme.wall) }
+            case "shi-no-numa":
+                for i in 0..<7 {
+                    let x = Float((i * 7) % 15 - 7)
+                    let z = Float((i * 11) % 23 - 10)
+                    addCylinder(root, "swampTree_\\(i)", SCNVector3(x, 3, z), 0.35, 6, theme.wall)
+                    addSphere(root, "canopy_\\(i)", SCNVector3(x, 6.2, z), 1.8, theme.accent)
+                }
+            case "verruckt":
+                for x: Float in [-11, -5, 5, 11] {
+                    addBox(root, "asylumWing_\\(x)", SCNVector3(x, 2.5, -10), SCNVector3(3, 5, 10), theme.wall)
+                }
+            case "der-riese":
+                addBox(root, "factoryBlock", SCNVector3(0, 3, -14), SCNVector3(13, 6, 5), theme.wall)
+                for x: Float in [-5, 0, 5] { addCylinder(root, "smokestack_\\(x)", SCNVector3(x, 7, -14), 0.8, 5, theme.accent) }
+            case "nacht-der-untoten":
+                addBox(root, "bunker", SCNVector3(0, 2, -14), SCNVector3(12, 4, 4), theme.wall)
+                addBox(root, "bunkerDoor", SCNVector3(0, 1.4, -11.8), SCNVector3(3, 2.8, 0.25), theme.accent)
+            default:
+                addBox(root, "centralRuins", SCNVector3(0, 2, -13), SCNVector3(11, 4, 4), theme.accent)
             }
-            addBox(root, "airlock", SCNVector3(0, 2.0, -15), SCNVector3(8, 4, 2), theme.wall)
-        case "ascension":
-            addCylinder(root, "rocketBase", SCNVector3(0, 2.8, -12), 2.2, 5.6, theme.accent)
-            addCone(root, "rocketTip", SCNVector3(0, 6.1, -12), 2.2, 3.0, theme.wall)
-            for x: Float in [-8, 8] { addBox(root, "launchTower_\(x)", SCNVector3(x, 3, -12), SCNVector3(1.4, 6, 1.4), theme.wall) }
-        case "five":
-            addBox(root, "pentagonCore", SCNVector3(0, 2, -13), SCNVector3(12, 4, 3), theme.accent)
-            for x: Float in [-7, 7] { addCylinder(root, "column_\(x)", SCNVector3(x, 2.5, -7), 0.8, 5, theme.wall) }
-        case "call-of-the-dead":
-            addBox(root, "shipHull", SCNVector3(0, 1.5, -12), SCNVector3(15, 3, 5), theme.wall)
-            for x: Float in [-5, 0, 5] { addCylinder(root, "mast_\(x)", SCNVector3(x, 5, -12), 0.22, 7, theme.accent) }
-        case "shangri-la":
-            addBox(root, "temple", SCNVector3(0, 2, -13), SCNVector3(10, 4, 5), theme.accent)
-            for x: Float in [-6, 6] { addBox(root, "templePillar_\(x)", SCNVector3(x, 2, -8), SCNVector3(1.1, 4, 1.1), theme.wall) }
-        case "shi-no-numa":
-            for i in 0..<7 {
-                let x = Float((i * 7) % 15 - 7)
-                let z = Float((i * 11) % 23 - 10)
-                addCylinder(root, "swampTree_\(i)", SCNVector3(x, 3, z), 0.35, 6, theme.wall)
-                addSphere(root, "canopy_\(i)", SCNVector3(x, 6.2, z), 1.8, theme.accent)
-            }
-        case "verruckt":
-            for x: Float in [-11, -5, 5, 11] {
-                addBox(root, "asylumWing_\(x)", SCNVector3(x, 2.5, -10), SCNVector3(3, 5, 10), theme.wall)
-            }
-        case "der-riese":
-            addBox(root, "factoryBlock", SCNVector3(0, 3, -14), SCNVector3(13, 6, 5), theme.wall)
-            for x: Float in [-5, 0, 5] { addCylinder(root, "smokestack_\(x)", SCNVector3(x, 7, -14), 0.8, 5, theme.accent) }
-        case "nacht-der-untoten":
-            addBox(root, "bunker", SCNVector3(0, 2, -14), SCNVector3(12, 4, 4), theme.wall)
-            addBox(root, "bunkerDoor", SCNVector3(0, 1.4, -11.8), SCNVector3(3, 2.8, 0.25), theme.accent)
-        default:
-            addBox(root, "centralRuins", SCNVector3(0, 2, -13), SCNVector3(11, 4, 4), theme.accent)
+
+            // Shared architectural finish for non-Moon prototype maps.
+            addWorldDetail(root, theme: theme)
         }
-
-        // Shared architectural finish for the connected multi-room layout.
-        addWorldDetail(root, theme: theme)
 
         // Map-specific BO1 perk-machine props (visual only; gameplay purchases are separate).
         MapPerkMachineInstaller.install(mapID: mapID, in: root)
@@ -166,6 +165,182 @@ enum LowPolyMapScene {
         cameraNode.eulerAngles = SCNVector3(-0.16, 0, 0)
         root.addChildNode(cameraNode)
         return scene
+    }
+
+    /// Original Moon-inspired lunar exterior and modular Area 51 research base.
+    /// All geometry is generated locally; no extracted game map data is included.
+    private static func addMoonWorld(_ root: SCNNode) {
+        let regolith = UIColor(red: 0.30, green: 0.31, blue: 0.34, alpha: 1)
+        let concrete = UIColor(red: 0.25, green: 0.28, blue: 0.31, alpha: 1)
+        let darkMetal = UIColor(red: 0.075, green: 0.09, blue: 0.12, alpha: 1)
+        let hazard = UIColor(red: 0.78, green: 0.55, blue: 0.12, alpha: 1)
+        let steel = UIColor(red: 0.42, green: 0.47, blue: 0.52, alpha: 1)
+
+        // Open lunar ground with a readable route toward the research complex.
+        addBox(root, "moonRegolithFloor", SCNVector3(0, -0.42, -8),
+               SCNVector3(76, 0.7, 78), regolith)
+        for i in 0..<18 {
+            let x = Float((i * 17) % 61 - 30)
+            let z = Float((i * 23) % 67 - 40)
+            let rock = SCNNode(geometry: SCNSphere(radius: CGFloat(0.35 + Double(i % 4) * 0.16)))
+            rock.name = "moonLunarRock_\\(i)"
+            rock.scale = SCNVector3(1.4, 0.55, 1.0)
+            rock.position = SCNVector3(x, -0.02, z)
+            rock.geometry?.firstMaterial = material(UIColor(red: 0.23, green: 0.25, blue: 0.29, alpha: 1))
+            root.addChildNode(rock)
+        }
+        for i in 0..<5 {
+            let crater = SCNNode(geometry: SCNTorus(ringRadius: CGFloat(1.5 + Double(i % 2) * 0.7), pipeRadius: 0.12))
+            crater.name = "moonCraterRim_\\(i)"
+            crater.position = SCNVector3(Float(i * 11 - 22), -0.02, Float((i % 3) * 13 - 28))
+            crater.eulerAngles.x = .pi / 2
+            crater.geometry?.firstMaterial = material(UIColor(white: 0.19, alpha: 1))
+            root.addChildNode(crater)
+        }
+
+        // Main pressure habitat: layered modules, reinforced ribs and an airlock.
+        addBox(root, "moonHabitatConcreteBase", SCNVector3(0, 0.2, -12),
+               SCNVector3(27, 0.9, 17), concrete)
+        addBox(root, "moonHabitatCorrugatedWall", SCNVector3(0, 3.0, -19.8),
+               SCNVector3(27, 5.6, 0.7), steel)
+        addBox(root, "moonHabitatSideWallLeft", SCNVector3(-13.2, 3.0, -12),
+               SCNVector3(0.7, 5.6, 16), concrete)
+        addBox(root, "moonHabitatSideWallRight", SCNVector3(13.2, 3.0, -12),
+               SCNVector3(0.7, 5.6, 16), concrete)
+        addBox(root, "moonHabitatRoof", SCNVector3(0, 5.9, -12),
+               SCNVector3(27, 0.65, 16), darkMetal)
+
+        // Segmented overhead beams and industrial service panels.
+        for i in 0..<8 {
+            let x = Float(i - 4) * 3.2
+            addBox(root, "moonCorrugatedRib_\\(i)", SCNVector3(x, 3.0, -19.35),
+                   SCNVector3(0.22, 5.4, 0.38), darkMetal)
+            addBox(root, "moonHazardPanel_\\(i)", SCNVector3(x, 0.72, -3.85),
+                   SCNVector3(1.1, 0.12, 0.22), hazard)
+        }
+        addBox(root, "moonArmoredAirlockDoor", SCNVector3(0, 2.25, -19.28),
+               SCNVector3(4.4, 4.5, 0.24), steel)
+        addBox(root, "moonAirlockFrame", SCNVector3(0, 4.62, -19.05),
+               SCNVector3(5.2, 0.22, 0.55), hazard)
+
+        // Observation windows and side laboratories.
+        for side: Float in [-1, 1] {
+            addBox(root, "moonObservationWindow_\\(side)", SCNVector3(side * 8.4, 3.3, -19.34),
+                   SCNVector3(4.2, 1.65, 0.12), darkMetal)
+            addBox(root, "moonWindowGlassFrame_\\(side)", SCNVector3(side * 8.4, 3.3, -19.18),
+                   SCNVector3(4.45, 1.9, 0.16), steel)
+            addBox(root, "moonLabWing_\\(side)", SCNVector3(side * 18.0, 1.9, -11),
+                   SCNVector3(9.0, 3.8, 11.0), concrete)
+            addBox(root, "moonLabRoof_\\(side)", SCNVector3(side * 18.0, 3.95, -11),
+                   SCNVector3(9.4, 0.35, 11.4), darkMetal)
+        }
+
+        // Cylindrical transfer tunnel leading from the airlock to the outer pad.
+        let tunnel = SCNNode(geometry: SCNCylinder(radius: 2.15, height: 14))
+        tunnel.name = "moonTransferTunnelPipe"
+        tunnel.position = SCNVector3(0, 2.5, -27.0)
+        tunnel.eulerAngles.x = .pi / 2
+        tunnel.geometry?.firstMaterial = material(steel)
+        root.addChildNode(tunnel)
+        for i in 0..<5 {
+            let ring = SCNNode(geometry: SCNTorus(ringRadius: 2.12, pipeRadius: 0.12))
+            ring.name = "moonTunnelReinforcement_\\(i)"
+            ring.position = SCNVector3(0, 2.5, -21.5 - Float(i) * 2.6)
+            ring.geometry?.firstMaterial = material(hazard)
+            root.addChildNode(ring)
+        }
+
+        // Service pipes, vents, crates and warning beacons create scale cues.
+        for side: Float in [-1, 1] {
+            let pipe = SCNNode(geometry: SCNCylinder(radius: 0.16, height: 19))
+            pipe.name = "moonIndustrialPipe_\\(side)"
+            pipe.position = SCNVector3(side * 11.6, 5.1, -10.5)
+            pipe.eulerAngles.z = .pi / 2
+            pipe.geometry?.firstMaterial = material(steel)
+            root.addChildNode(pipe)
+            addBox(root, "moonMilitaryCrate_\\(side)", SCNVector3(side * 7.0, 0.9, -5),
+                   SCNVector3(2.2, 1.8, 2.0), concrete)
+            let beacon = SCNNode(geometry: SCNSphere(radius: 0.20))
+            beacon.name = "moonWarningBeacon_\\(side)"
+            beacon.position = SCNVector3(side * 12.2, 5.0, -4)
+            beacon.geometry?.firstMaterial = material(UIColor(red: 1, green: 0.55, blue: 0.12, alpha: 1), emissive: true)
+            root.addChildNode(beacon)
+        }
+
+        // Distant communications dish and perimeter fencing.
+        let mast = SCNNode(geometry: SCNCylinder(radius: 0.18, height: 8))
+        mast.name = "moonCommsMast"
+        mast.position = SCNVector3(-24, 4, -28)
+        mast.geometry?.firstMaterial = material(steel)
+        root.addChildNode(mast)
+        let dish = SCNNode(geometry: SCNSphere(radius: 2.2))
+        dish.name = "moonCommsDish"
+        dish.scale = SCNVector3(1.0, 0.22, 1.0)
+        dish.position = SCNVector3(-24, 7.5, -28)
+        dish.geometry?.firstMaterial = material(steel)
+        root.addChildNode(dish)
+        addBox(root, "moonPerimeterFenceRail", SCNVector3(0, 1.5, -39),
+               SCNVector3(58, 0.18, 0.18), steel)
+
+        // Lunar night lighting: cool fill and restrained amber practicals.
+        let blueFill = SCNNode()
+        let blue = SCNLight()
+        blue.type = .ambient
+        blue.color = UIColor(red: 0.40, green: 0.50, blue: 0.72, alpha: 1)
+        blue.intensity = 180
+        blueFill.light = blue
+        root.addChildNode(blueFill)
+        for x: Float in [-10, 0, 10] {
+            let lampNode = SCNNode()
+            let lamp = SCNLight()
+            lamp.type = .omni
+            lamp.color = UIColor(red: 0.95, green: 0.62, blue: 0.30, alpha: 1)
+            lamp.intensity = 190
+            lamp.attenuationEndDistance = 12
+            lampNode.light = lamp
+            lampNode.position = SCNVector3(x, 4.8, -5.5)
+            root.addChildNode(lampNode)
+        }
+
+        // Walkable boundaries for the prototype's movement system.
+        addBox(root, "outerBoundaryNorth", SCNVector3(0, 3.5, -48),
+               SCNVector3(72, 7, 0.7), darkMetal)
+        addBox(root, "outerBoundarySouth", SCNVector3(0, 3.5, 31),
+               SCNVector3(72, 7, 0.7), darkMetal)
+        addBox(root, "outerBoundaryWest", SCNVector3(-36, 3.5, -8),
+               SCNVector3(0.7, 7, 79), darkMetal)
+        addBox(root, "outerBoundaryEast", SCNVector3(36, 3.5, -8),
+               SCNVector3(0.7, 7, 79), darkMetal)
+    }
+
+    private static func applyMoonMaterials(_ root: SCNNode) {
+        root.enumerateChildNodes { node, _ in
+            guard let geometry = node.geometry else { return }
+            let name = (node.name ?? "").lowercased()
+            let key: String
+            if name.contains("regolith") || name.contains("lunarrock") || name.contains("crater") {
+                key = "regolith"
+            } else if name.contains("airlock") || name.contains("door") {
+                key = "blast"
+            } else if name.contains("pipe") || name.contains("tunnel") {
+                key = "pipe"
+            } else if name.contains("hazard") || name.contains("beacon") || name.contains("reinforcement") {
+                key = "hazard"
+            } else if name.contains("crate") {
+                key = "crate"
+            } else if name.contains("window") || name.contains("dish") || name.contains("mast") {
+                key = "steel"
+            } else if name.contains("corrugated") || name.contains("roof") || name.contains("rib") {
+                key = "corrugated"
+            } else if name.contains("lab") || name.contains("habitat") || name.contains("wall") || name.contains("boundary") {
+                key = "concrete"
+            } else if name.contains("floor") || name.contains("base") {
+                key = "diamond"
+            } else {
+                return
+            }
+            _ = MoonTextureLibrary.apply(to: geometry, named: key, repeatCount: key == "regolith" ? 5 : 2)
+        }
     }
 
     private static func addConnectedWorld(_ root: SCNNode, theme: Theme) {

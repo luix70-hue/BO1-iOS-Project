@@ -5,6 +5,10 @@ import UIKit
 enum KinoTextureLibrary {
     private static let files: [(contains: String, file: String)] = [
         ("centerCarpet", "05_tapiz_damasco_rojo"),
+        ("velvetSeat", "04_cortina_terciopelo_roja_rasgada"),
+        ("marbleFloorTile", "01_tapiz_teatro_desgastado"),
+        ("ceilingRib", "06_muro_concreto_descascarado"),
+        ("baluster", "07_tablones_madera_vieja"),
         ("backWall", "02_pared_yeso_ladrillo_oxidado"),
         ("leftWall", "06_muro_concreto_descascarado"),
         ("rightWall", "06_muro_concreto_descascarado"),

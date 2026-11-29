@@ -29,6 +29,7 @@ enum MoonTextureLibrary {
         .init(key: "restricted", fileStem: "Area51_Restricted_Sign", metalness: 0.04),
         .init(key: "authorized", fileStem: "Authorized_Area_Sign", metalness: 0.04),
         .init(key: "sign", fileStem: "Area51_Restricted_Sign", metalness: 0.04),
+        .init(key: "regolith", fileStem: "Desert_Gravel", metalness: 0.0),
         .init(key: "gravel", fileStem: "Desert_Gravel", metalness: 0.0),
         .init(key: "soil", fileStem: "Desert_Soil", metalness: 0.0),
         .init(key: "sand", fileStem: "Dry_Desert_Sand", metalness: 0.0),
