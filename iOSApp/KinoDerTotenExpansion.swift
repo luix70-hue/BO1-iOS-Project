@@ -248,21 +248,12 @@ enum KinoDerTotenExpansion {
         panel("windowGlass", x: 0, y: windowY, z: -depth * 0.61,
               w: width * 0.36, h: height * 0.22, d: 0.025,
               color: UIColor(red: 0.025, green: 0.035, blue: 0.035, alpha: 1), bevel: 0.015)
-        for side: CGFloat in [-1, 1] {
-            let bottle = SCNCylinder(radius: 0.105, height: height * 0.16)
-            bottle.radialSegmentCount = 18
-            bottle.firstMaterial = machineMaterial(accent.withAlphaComponent(0.92), roughness: 0.24, metallic: 0.05,
-                                                    emission: accent.withAlphaComponent(0.12))
-            let bottleNode = SCNNode(geometry: bottle)
-            bottleNode.name = "kinoMachine\\(name)_bottle"
-            bottleNode.position = SCNVector3(p.x + Float(side * width * 0.095), Float(windowY), front - 0.16)
-            root.addChildNode(bottleNode)
-            let cap = SCNCylinder(radius: 0.055, height: 0.07)
-            cap.firstMaterial = machineMaterial(enamel, roughness: 0.36, metallic: 0.55)
-            let capNode = SCNNode(geometry: cap)
-            capNode.position = SCNVector3(bottleNode.position.x, Float(windowY + height * 0.09), front - 0.16)
-            root.addChildNode(capNode)
-        }
+        // Community GLB bottle model, loaded from the app bundle and fitted into the cabinet window.
+        _ = PerkBottleGLBLoader.installBottle(
+            in: root,
+            perkName: name,
+            at: SCNVector3(p.x, Float(windowY), front - 0.18)
+        )
 
         // Coin mechanism, push button, lower grille and dispensing hatch.
         panel("coinPanel", x: width * 0.31, y: height * 0.43, z: -depth * 0.56,
