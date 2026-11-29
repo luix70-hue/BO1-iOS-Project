@@ -158,6 +158,7 @@ enum KinoDerTotenExpansion {
         addPerkMachine(root, name: "DoubleTap", at: SCNVector3(22, 0, 39), accent: UIColor(red: 0.72, green: 0.62, blue: 0.12, alpha: 1))
         addMysteryBox(root, at: SCNVector3(-28, 0, 67))
         addPackAPunch(root, at: SCNVector3(0, 0, 68))
+        MapPerkMachineInstaller.install(mapID: "kino-der-toten", in: root)
     }
 
     private static func addPerkMachine(_ root: SCNNode, name: String, at p: SCNVector3, accent: UIColor) {
