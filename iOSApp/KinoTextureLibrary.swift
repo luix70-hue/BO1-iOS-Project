@@ -44,7 +44,7 @@ enum KinoTextureLibrary {
         material.diffuse.contents = image
         material.diffuse.wrapS = .repeat
         material.diffuse.wrapT = .repeat
-        material.mipFilter = .linear
+        material.diffuse.mipFilter = .linear
         material.minificationFilter = .linear
         material.magnificationFilter = .linear
         material.roughness.contents = 0.82
