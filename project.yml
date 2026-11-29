@@ -21,6 +21,9 @@ targets:
       - path: iOSApp/Resources/KinoTextures
         type: folder
         buildPhase: resources
+      - path: iOSApp/Resources/MoonTextures
+        type: folder
+        buildPhase: resources
     settings:
       base:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
