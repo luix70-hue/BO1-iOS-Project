@@ -109,6 +109,59 @@ enum PerkBottleGLBLoader {
         return scene
     }
 
+
+    /// Adds the bundled community bottle pack as a visible, normalized scene prop.
+    /// This is a visual preview only; it does not create perk machines or gameplay effects.
+    @discardableResult
+    static func installBundledBottleDisplay(in root: SCNNode) -> Bool {
+        let url = Bundle.main.url(forResource: "cod_zombies_perks",
+                                  withExtension: "glb",
+                                  subdirectory: "Bottles")
+            ?? Bundle.main.url(forResource: "cod_zombies_perks",
+                               withExtension: "glb",
+                               subdirectory: "UserAssets/PerkMachines/Bottles")
+        guard let url, let bottleScene = try? loadScene(url: url) else { return false }
+
+        let display = SCNNode()
+        display.name = "communityPerkBottlePack"
+        for child in bottleScene.rootNode.childNodes {
+            display.addChildNode(child.clone())
+        }
+
+        var minimum = SCNVector3Zero
+        var maximum = SCNVector3Zero
+        if display.getBoundingBoxMin(&minimum, max: &maximum) {
+            let height = maximum.y - minimum.y
+            if height.isFinite && height > 0.001 {
+                let scale = 1.25 / height
+                display.scale = SCNVector3(scale, scale, scale)
+                display.position = SCNVector3(
+                    -((minimum.x + maximum.x) * 0.5) * scale,
+                    -minimum.y * scale,
+                    -((minimum.z + maximum.z) * 0.5) * scale
+                )
+            } else {
+                display.scale = SCNVector3(0.5, 0.5, 0.5)
+            }
+        } else {
+            display.scale = SCNVector3(0.5, 0.5, 0.5)
+        }
+
+        let stand = SCNNode(geometry: SCNBox(width: 2.0, height: 0.12, length: 1.5, chamferRadius: 0.04))
+        stand.name = "communityBottleDisplayStand"
+        stand.position = SCNVector3(0, 0.06, 0)
+        stand.geometry?.firstMaterial?.diffuse.contents = UIColor(white: 0.12, alpha: 1)
+        stand.geometry?.firstMaterial?.roughness.contents = 0.82
+        let assembly = SCNNode()
+        assembly.name = "communityBottleDisplay"
+        assembly.position = SCNVector3(7.8, 0, 3.5)
+        assembly.addChildNode(stand)
+        display.position.y += 0.12
+        assembly.addChildNode(display)
+        root.addChildNode(assembly)
+        return true
+    }
+
     private static func loadBuffers(_ definitions: [[String: Any]],
                                     binaryData: Data?, baseURL: URL) throws -> [Data] {
         var result: [Data] = []
