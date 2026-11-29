@@ -338,8 +338,8 @@ struct Playable3DMapView: View {
             let forwardZ = -cos(cameraYaw)
             let rightX = cos(cameraYaw)
             let rightZ = -sin(cameraYaw)
-            let nextX = camera.position.x + (rightX * Float(movementInput.dx) + forwardX * Float(movementInput.dy)) * speed
-            let nextZ = camera.position.z + (rightZ * Float(movementInput.dx) + forwardZ * Float(movementInput.dy)) * speed
+            let nextX = camera.position.x + (rightX * Float(movementInput.dx) + forwardX * -Float(movementInput.dy)) * speed
+            let nextZ = camera.position.z + (rightZ * Float(movementInput.dx) + forwardZ * -Float(movementInput.dy)) * speed
             camera.position.x = nextX
             camera.position.z = nextZ
         }
