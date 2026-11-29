@@ -1,36 +1,55 @@
 import SceneKit
 import UIKit
 
-/// PBR material loader for the original Moon-inspired 1K texture set.
-/// Attach these materials to Moon scene geometry by using descriptive node names.
+/// Loads the generated Moon / Area 51 PBR textures from the app bundle.
+/// Texture files are stored flat in Resources/MoonTextures and named:
+/// <Material>_<Albedo|Normal|Roughness>_1K.png
 enum MoonTextureLibrary {
     private struct TextureSet {
         let key: String
-        let albedo: String
-        let normal: String
-        let roughness: String
+        let fileStem: String
+        let metalness: CGFloat
     }
 
     private static let sets: [TextureSet] = [
-        .init(key: "aluminum", albedo: "moon_brushed_aluminum_albedo", normal: "moon_brushed_aluminum_normal", roughness: "moon_brushed_aluminum_roughness"),
-        .init(key: "diamond", albedo: "moon_diamond_plate_albedo", normal: "moon_diamond_plate_normal", roughness: "moon_diamond_plate_roughness"),
-        .init(key: "grate", albedo: "moon_metal_grate_albedo", normal: "moon_metal_grate_normal", roughness: "moon_metal_grate_roughness"),
-        .init(key: "floor", albedo: "moon_floor_panels_albedo", normal: "moon_floor_panels_normal", roughness: "moon_floor_panels_roughness"),
-        .init(key: "regolith", albedo: "moon_lunar_regolith_albedo", normal: "moon_lunar_regolith_normal", roughness: "moon_lunar_regolith_roughness"),
-        .init(key: "rock", albedo: "moon_lunar_rock_albedo", normal: "moon_lunar_rock_normal", roughness: "moon_lunar_rock_roughness"),
-        .init(key: "pipe", albedo: "moon_industrial_pipes_albedo", normal: "moon_industrial_pipes_normal", roughness: "moon_industrial_pipes_roughness"),
-        .init(key: "hazard", albedo: "moon_hazard_stripes_albedo", normal: "moon_hazard_stripes_normal", roughness: "moon_hazard_stripes_roughness")
+        .init(key: "concrete", fileStem: "Concrete_Cracked", metalness: 0.02),
+        .init(key: "bunker", fileStem: "Concrete_Bunker_Marking", metalness: 0.02),
+        .init(key: "airforce", fileStem: "Airforce_Concrete_Sign", metalness: 0.02),
+        .init(key: "arrow", fileStem: "Painted_Concrete_Arrow", metalness: 0.02),
+        .init(key: "corrugated", fileStem: "Corrugated_Hangar_Metal", metalness: 0.68),
+        .init(key: "rust", fileStem: "Corrugated_Rusted_Metal", metalness: 0.58),
+        .init(key: "steel", fileStem: "Rusty_Steel_Panel", metalness: 0.72),
+        .init(key: "door", fileStem: "Armored_Metal_Door", metalness: 0.78),
+        .init(key: "blast", fileStem: "Blast_Door", metalness: 0.78),
+        .init(key: "chain", fileStem: "Chainlink_Fence", metalness: 0.65),
+        .init(key: "fence", fileStem: "Chainlink_Fence", metalness: 0.65),
+        .init(key: "crate", fileStem: "Military_Crate", metalness: 0.08),
+        .init(key: "wood", fileStem: "Wooden_Supply_Crate", metalness: 0.02),
+        .init(key: "olive", fileStem: "Olive_Military_Panel", metalness: 0.32),
+        .init(key: "restricted", fileStem: "Area51_Restricted_Sign", metalness: 0.04),
+        .init(key: "authorized", fileStem: "Authorized_Area_Sign", metalness: 0.04),
+        .init(key: "sign", fileStem: "Area51_Restricted_Sign", metalness: 0.04),
+        .init(key: "gravel", fileStem: "Desert_Gravel", metalness: 0.0),
+        .init(key: "soil", fileStem: "Desert_Soil", metalness: 0.0),
+        .init(key: "sand", fileStem: "Dry_Desert_Sand", metalness: 0.0),
+        .init(key: "diamond", fileStem: "Diamond_Plate", metalness: 0.78),
+        .init(key: "hazard", fileStem: "Hazard_Stripe_Panel", metalness: 0.24),
+        .init(key: "yellow", fileStem: "Yellow_Black_Hazard", metalness: 0.24),
+        .init(key: "voltage", fileStem: "High_Voltage_Warning", metalness: 0.08),
+        .init(key: "vent", fileStem: "Industrial_Vent", metalness: 0.68),
+        .init(key: "pipe", fileStem: "Fuel_Pipe_Panel", metalness: 0.72)
     ]
 
-    /// Applies a named Moon material to geometry. Returns false if its files are not installed.
+    /// Applies the closest matching Area 51 material based on a geometry/node name.
+    /// Returns false if no matching material or any required texture is missing.
     @discardableResult
     static func apply(to geometry: SCNGeometry, named nodeName: String,
                       repeatCount: Float = 1) -> Bool {
-        let name = nodeName.lowercased()
-        guard let set = sets.first(where: { name.contains($0.key) }),
-              let albedo = image(named: set.albedo),
-              let normal = image(named: set.normal),
-              let roughness = image(named: set.roughness) else {
+        let normalizedName = nodeName.lowercased()
+        guard let set = sets.first(where: { normalizedName.contains($0.key) }),
+              let albedo = image(stem: set.fileStem, channel: "Albedo"),
+              let normal = image(stem: set.fileStem, channel: "Normal"),
+              let roughness = image(stem: set.fileStem, channel: "Roughness") else {
             return false
         }
 
@@ -38,28 +57,34 @@ enum MoonTextureLibrary {
         material.diffuse.contents = albedo
         material.normal.contents = normal
         material.roughness.contents = roughness
+        material.metalness.contents = set.metalness
         material.lightingModel = .physicallyBased
-        material.metalness.contents = name.contains("aluminum") || name.contains("diamond") || name.contains("grate") || name.contains("pipe") ? 0.72 : 0.05
         material.diffuse.wrapS = .repeat
         material.diffuse.wrapT = .repeat
         material.normal.wrapS = .repeat
         material.normal.wrapT = .repeat
         material.roughness.wrapS = .repeat
         material.roughness.wrapT = .repeat
+
+        let scale = max(1, CGFloat(repeatCount))
+        let transform = SCNMatrix4MakeScale(Float(scale), Float(scale), 1)
         for property in [material.diffuse, material.normal, material.roughness] {
             property.mipFilter = .linear
             property.minificationFilter = .linear
             property.magnificationFilter = .linear
-            property.contentsTransform = SCNMatrix4MakeScale(repeatCount, repeatCount, 1)
+            property.contentsTransform = transform
         }
+
         if geometry.firstMaterial == nil {
             geometry.firstMaterial = material
         }
         return true
     }
 
-    private static func image(named name: String) -> UIImage? {
-        guard let url = Bundle.main.url(forResource: name, withExtension: "png",
+    private static func image(stem: String, channel: String) -> UIImage? {
+        let resourceName = "\(stem)_\(channel)_1K"
+        guard let url = Bundle.main.url(forResource: resourceName,
+                                        withExtension: "png",
                                         subdirectory: "MoonTextures") else {
             return nil
         }
